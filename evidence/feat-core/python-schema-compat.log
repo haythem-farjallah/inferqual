@@ -1,0 +1,20 @@
+date_utc: 2026-12-08T08:28:22Z
+checked read-only: <accelerators worktree> (branch feat/accelerators, HEAD 8d305affa4bddc5eb17d82fb72d1af5b1663a21b, uncommitted working tree)
+benchmarks/schema.py sha256: 2aa664fc0b9af9fb62e6de8a66dd76a579f4a4e80e1f8c9844559c7a57d129b0
+Each report is run through the feat/core gate as both baseline and candidate with -require-correctness.
+
+cpu-contention-ab.json status=PASS device=- git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":null,"passed":null,"finite":null} gate_exit=2
+  stderr: cpu-contention-ab.json: unknown top-level field(s): baseline_report, candidate_report, comparison, kind, mode, safety_limits, synthetic
+cpu-contention-baseline.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cpu-contention-candidate.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cpu-matmul-fp32.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cpu-mlp-fp32.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cpu-mlp-injected-delay.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cpu-transformer-fp32.json status=PASS device=cpu git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cuda-matmul-fp32.json status=PASS device=cuda git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cuda-mlp-fp32.json status=PASS device=cuda git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+cuda-transformer-fp32.json status=PASS device=cuda git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":true,"passed":true,"finite":true} gate_exit=0
+tpu-xla-matmul.json status=NOT_RUN device=xla git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":false,"passed":null,"finite":null} gate_exit=2
+  stderr: baseline: status NOT_RUN (Real TPU unavailable for backend='auto' (no silent CPU fallback): No real TPU hardware detected. JAX: jax not installed: No module named 'jax'; PyTorch/XLA: torch_xla not installed: No module named 'torch_xla'.): a baseline must be a passing measurement
+numa-locality.json status=NOT_RUN device=cpu-numa git_commit=8d305affa4bddc5eb17d82fb72d1af5b1663a21b git_dirty=true correctness={"checked":false,"passed":null,"finite":null} gate_exit=2
+  stderr: baseline: status NOT_RUN (Host exposes 1 accessible NUMA node(s) (online=[0], mems_allowed=[0]); at least 2 accessible NUMA nodes are required for local vs remote locality comparison.): a baseline must be a passing measurement

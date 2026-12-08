@@ -1,0 +1,692 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "workload": {
+    "model": "matmul-gemm-m1024xk1024xn1024-fp32-seed42-v1",
+    "batch": 1024,
+    "width": 1024,
+    "threads": 1,
+    "device": "cuda",
+    "runtime": "2.9.1+cu128",
+    "hardware": "NVIDIA GeForce GTX 1650",
+    "iterations": 100,
+    "warmup": 20
+  },
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.8.0-151-generic",
+    "architecture": "x86_64",
+    "python": "3.12.3",
+    "virtualization": {
+      "host_type": "physical",
+      "is_virtualized": false,
+      "hypervisor": null,
+      "detection_method": "systemd-detect-virt",
+      "hypervisor_cpu_flag": false
+    },
+    "cpu": {
+      "model_name": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+      "vendor_id": "GenuineIntel",
+      "logical_cpus": 8,
+      "physical_cores": 4,
+      "sockets": 1,
+      "threads_per_core": 2.0,
+      "online_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "allowed_cpu_count": 8,
+      "caches_cpu0": [
+        {
+          "level": 1,
+          "type": "Data",
+          "size": "32K"
+        },
+        {
+          "level": 1,
+          "type": "Instruction",
+          "size": "32K"
+        },
+        {
+          "level": 2,
+          "type": "Unified",
+          "size": "256K"
+        },
+        {
+          "level": 3,
+          "type": "Unified",
+          "size": "8192K"
+        }
+      ]
+    },
+    "memory": {
+      "total_mib": 31872.21,
+      "available_mib": 20407.31,
+      "free_mib": 4522.89
+    },
+    "numa": {
+      "node_count": 1,
+      "online_nodes": [
+        0
+      ],
+      "memory_nodes": [
+        0
+      ],
+      "mems_allowed": [
+        0
+      ],
+      "accessible_nodes": [
+        0
+      ],
+      "multi_node_accessible": false,
+      "classification": "single_node",
+      "host_type": "physical",
+      "hypervisor": null,
+      "tools": {
+        "numactl": "/usr/bin/numactl",
+        "numastat": "/usr/bin/numastat",
+        "taskset": "/usr/bin/taskset"
+      },
+      "nodes": [
+        {
+          "node_id": 0,
+          "cpus": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "cpu_count": 8,
+          "memory_mib": {
+            "total_mib": 31872.21,
+            "free_mib": 4522.89,
+            "used_mib": 27349.33
+          },
+          "distances": [
+            10
+          ],
+          "vmstat_numa": {
+            "numa_hit": 868142623,
+            "numa_miss": 0,
+            "numa_foreign": 0,
+            "numa_interleave": 101,
+            "numa_local": 868142623,
+            "numa_other": 0
+          }
+        }
+      ]
+    },
+    "accelerators": {
+      "cuda": {
+        "available": true,
+        "device_count": 1,
+        "devices": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce GTX 1650",
+            "compute_capability": "7.5",
+            "total_memory_bytes": 3895132160,
+            "total_memory_mib": 3714.69,
+            "multi_processor_count": 14,
+            "driver_version": "580.196.07"
+          }
+        ],
+        "cuda_runtime_version": "12.8",
+        "cudnn_version": 91002,
+        "driver_version": "580.196.07",
+        "nvidia_smi": {
+          "available": true,
+          "driver_version": "580.196.07",
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce GTX 1650",
+              "driver_version": "580.196.07",
+              "memory_total_mib": 4096.0,
+              "memory_free_mib": 3709.0,
+              "temperature_c": 64.0,
+              "power_limit_w": null
+            }
+          ],
+          "reason": null
+        },
+        "reason": null
+      },
+      "tpu": {
+        "available": false,
+        "preferred_backend": null,
+        "available_backends": [],
+        "jax": {
+          "installed": false,
+          "version": null,
+          "jaxlib_version": null,
+          "tpu_available": false,
+          "devices": [],
+          "reason": "jax not installed: No module named 'jax'"
+        },
+        "torch_xla": {
+          "installed": false,
+          "version": null,
+          "tpu_available": false,
+          "devices": [],
+          "reason": "torch_xla not installed: No module named 'torch_xla'"
+        },
+        "reason": "No real TPU hardware detected. JAX: jax not installed: No module named 'jax'; PyTorch/XLA: torch_xla not installed: No module named 'torch_xla'."
+      },
+      "dcgm": {
+        "supported": false,
+        "value": null,
+        "reason": "DCGM telemetry requires NVIDIA DCGM service and is not enabled in local mode"
+      }
+    },
+    "runtimes": {
+      "python": "3.12.3",
+      "torch": "2.9.1+cu128",
+      "numpy": "2.5.5",
+      "jax": null,
+      "jaxlib": null,
+      "torch_xla": null,
+      "cuda_runtime": "12.8",
+      "cudnn": 91002,
+      "nvidia_driver": "580.196.07"
+    }
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-08T09:40:38.358293Z",
+    "command": [
+      "benchmarks/inference.py",
+      "--device",
+      "cuda",
+      "--workload",
+      "matmul",
+      "--batch",
+      "1024",
+      "--width",
+      "1024",
+      "--iterations",
+      "100",
+      "--warmup",
+      "20",
+      "--trials",
+      "5",
+      "--allow-not-run",
+      "--output",
+      "reports/clean-evidence/cuda-matmul-fp32.json"
+    ],
+    "git_commit": "6b5ce79627a15755302acc1535f2f92af7031307",
+    "git_branch": "HEAD",
+    "git_dirty": false,
+    "execution_context": "local"
+  },
+  "experiment": {
+    "workload_identity": {
+      "kind": "matmul",
+      "model_id": "matmul-gemm-m1024xk1024xn1024-fp32-seed42-v1",
+      "dtype": "fp32",
+      "seed": 42,
+      "dimensions": {
+        "M": 1024,
+        "K": 1024,
+        "N": 1024
+      },
+      "sequence_length": null,
+      "model_config": {
+        "operation": "dense_gemm",
+        "formula": "C[M,N] = A[M,K] @ B[K,N]"
+      },
+      "throughput_unit": "rows_per_second (M=batch; see matrices_per_second and gflops/tflops)",
+      "flop_formula": "2 * M * N * K"
+    },
+    "trials_requested": 5,
+    "device_index": 0,
+    "injected_delay_ms": 0.0,
+    "synthetic_delay": false,
+    "timing_synchronization": "torch.cuda.synchronize(device) before/after every iteration + cuda.Event kernel timing",
+    "startup_overhead": {
+      "compilation_ms": null,
+      "compilation_applicable": false,
+      "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+      "first_call_init_ms": 25.960398,
+      "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+      "warmup_iterations": 19,
+      "warmup_total_ms": 18.772082,
+      "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+      "units": "milliseconds",
+      "warmup_iterations_total": 20
+    },
+    "extended_metrics": {
+      "p50_ms": 0.8577079999999999,
+      "p95_ms": 0.941946,
+      "p99_ms": 0.987023,
+      "mean_ms": 0.8662289900000001,
+      "samples_per_second": 1182135.453582545,
+      "units": {
+        "latency": "milliseconds",
+        "throughput": "samples_per_second",
+        "compute": "gflops"
+      },
+      "gflops": 2479.117730751542,
+      "tflops": 2.479117730751542,
+      "matrices_per_second": 1154.4291538892041
+    },
+    "memory": {
+      "allocated_bytes": 21102592,
+      "allocated_mib": 20.125,
+      "peak_allocated_bytes": 25296896,
+      "peak_allocated_mib": 24.125,
+      "reserved_bytes": 41943040,
+      "reserved_mib": 40.0,
+      "peak_reserved_bytes": 41943040,
+      "peak_reserved_mib": 40.0,
+      "total_vram_bytes": 3895132160,
+      "free_vram_before_bytes": 3797876736,
+      "free_vram_after_bytes": 3776905216
+    },
+    "accelerator": {
+      "backend": "cuda",
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce GTX 1650",
+        "compute_capability": "7.5",
+        "total_memory_bytes": 3895132160,
+        "total_memory_mib": 3714.69,
+        "multi_processor_count": 14,
+        "driver_version": "580.196.07"
+      },
+      "cuda_runtime_version": "12.8",
+      "cudnn_version": 91002,
+      "driver_version": "580.196.07",
+      "pcie_transfer": {
+        "supported": true,
+        "buffer_mib": 32,
+        "pinned_host_memory": true,
+        "repeats": 5,
+        "h2d_median_ms": 5.3246,
+        "h2d_bandwidth_gbps": 6.302,
+        "d2h_median_ms": 16.2096,
+        "d2h_bandwidth_gbps": 2.07
+      }
+    },
+    "trials_summary": {
+      "count": 5,
+      "aggregation": "median_across_trials",
+      "p50_ms": {
+        "median": 0.8577079999999999,
+        "mean": 0.8911733999999999,
+        "min": 0.845905,
+        "max": 1.0394299999999999,
+        "stdev": 0.08303322003451385,
+        "iqr": 0.004933999999999994,
+        "cv_percent": 9.317291116915504
+      },
+      "p95_ms": {
+        "median": 0.941946,
+        "mean": 0.972833,
+        "min": 0.913572,
+        "max": 1.135827,
+        "stdev": 0.09208613303044055,
+        "iqr": 0.021598000000000006,
+        "cv_percent": 9.46576987318898
+      },
+      "samples_per_second": {
+        "median": 1182135.453582545,
+        "mean": 1143033.1049932814,
+        "min": 971929.3238432914,
+        "max": 1191747.271183884,
+        "stdev": 95761.07498252498,
+        "iqr": 8219.7300278584,
+        "cv_percent": 8.377804156694818
+      },
+      "first_call_init_ms": {
+        "median": 1.062276,
+        "mean": 6.0377236000000005,
+        "min": 1.039344,
+        "max": 25.960398,
+        "stdev": 11.137128509567326,
+        "iqr": 0.04272600000000004,
+        "cv_percent": 184.45906516103727
+      },
+      "warmup_total_ms": {
+        "median": 14.87277,
+        "mean": 15.695479800000001,
+        "min": 14.84996,
+        "max": 18.772082,
+        "stdev": 1.723510627071154,
+        "iqr": 0.2567590000000006,
+        "cv_percent": 10.980936225161807
+      },
+      "gflops": {
+        "median": 2479.117730751542,
+        "mean": 2397.114162202871,
+        "min": 2038.2835253566063,
+        "max": 2499.2751732578245,
+        "stdev": 200.8255299217522,
+        "iqr": 17.23802326738314,
+        "cv_percent": 8.377804156694815
+      }
+    },
+    "trials": [
+      {
+        "trial_index": 0,
+        "metrics": {
+          "p50_ms": 1.0394299999999999,
+          "p95_ms": 1.135827,
+          "p99_ms": 1.176146,
+          "mean_ms": 1.05357455,
+          "min_ms": 1.024804,
+          "max_ms": 1.181215,
+          "stdev_ms": 0.03501070752067834,
+          "iqr_ms": 0.015506999999999938,
+          "cv_percent": 3.3230403601414196,
+          "samples_per_second": 971929.3238432914,
+          "iterations_per_second": 949.1497303157142,
+          "total_measured_ms": 105.357455,
+          "measured_iterations": 100,
+          "matrices_per_second": 949.1497303157142,
+          "rows_per_second": 971929.3238432914,
+          "flops_per_iteration": 2147483648.0,
+          "gflops": 2038.2835253566063,
+          "tflops": 2.0382835253566065
+        },
+        "cuda_event_metrics": {
+          "p50_ms": 1.008288025856018,
+          "p95_ms": 1.067199945449829,
+          "mean_ms": 1.0167190408706666,
+          "gflops": 2112.1701882960747,
+          "measurement_scope": "device_kernel_only_via_cuda_events"
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 25.960398,
+          "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 18.772082,
+          "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+          "units": "milliseconds"
+        },
+        "memory": {
+          "allocated_bytes": 21102592,
+          "allocated_mib": 20.125,
+          "peak_allocated_bytes": 25296896,
+          "peak_allocated_mib": 24.125,
+          "reserved_bytes": 41943040,
+          "reserved_mib": 40.0,
+          "peak_reserved_bytes": 41943040,
+          "peak_reserved_mib": 40.0,
+          "total_vram_bytes": 3895132160,
+          "free_vram_before_bytes": 3831431168,
+          "free_vram_after_bytes": 3776905216
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 1,
+        "metrics": {
+          "p50_ms": 0.858879,
+          "p95_ms": 0.925611,
+          "p99_ms": 0.959427,
+          "mean_ms": 0.8673799200000001,
+          "min_ms": 0.828929,
+          "max_ms": 0.972256,
+          "stdev_ms": 0.0299677115170527,
+          "iqr_ms": 0.025395000000000056,
+          "cv_percent": 3.454969480623058,
+          "samples_per_second": 1180566.8731644144,
+          "iterations_per_second": 1152.8973370746235,
+          "total_measured_ms": 86.737992,
+          "measured_iterations": 100,
+          "matrices_per_second": 1152.8973370746235,
+          "rows_per_second": 1180566.8731644144,
+          "flops_per_iteration": 2147483648.0,
+          "gflops": 2475.8281791904983,
+          "tflops": 2.4758281791904984
+        },
+        "cuda_event_metrics": {
+          "p50_ms": 0.8255040049552917,
+          "p95_ms": 0.8687360286712646,
+          "mean_ms": 0.8303017622232437,
+          "gflops": 2586.3893655360025,
+          "measurement_scope": "device_kernel_only_via_cuda_events"
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 1.084663,
+          "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 14.84996,
+          "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+          "units": "milliseconds"
+        },
+        "memory": {
+          "allocated_bytes": 21102592,
+          "allocated_mib": 20.125,
+          "peak_allocated_bytes": 25296896,
+          "peak_allocated_mib": 24.125,
+          "reserved_bytes": 41943040,
+          "reserved_mib": 40.0,
+          "peak_reserved_bytes": 41943040,
+          "peak_reserved_mib": 40.0,
+          "total_vram_bytes": 3895132160,
+          "free_vram_before_bytes": 3797876736,
+          "free_vram_after_bytes": 3776905216
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 2,
+        "metrics": {
+          "p50_ms": 0.853945,
+          "p95_ms": 0.941946,
+          "p99_ms": 0.987023,
+          "mean_ms": 0.8662289900000001,
+          "min_ms": 0.829168,
+          "max_ms": 1.016567,
+          "stdev_ms": 0.03746077672443377,
+          "iqr_ms": 0.03848700000000005,
+          "cv_percent": 4.3245812778020465,
+          "samples_per_second": 1182135.453582545,
+          "iterations_per_second": 1154.4291538892041,
+          "total_measured_ms": 86.622899,
+          "measured_iterations": 100,
+          "matrices_per_second": 1154.4291538892041,
+          "rows_per_second": 1182135.453582545,
+          "flops_per_iteration": 2147483648.0,
+          "gflops": 2479.117730751542,
+          "tflops": 2.479117730751542
+        },
+        "cuda_event_metrics": {
+          "p50_ms": 0.8194400072097778,
+          "p95_ms": 0.870464026927948,
+          "mean_ms": 0.8273782396316528,
+          "gflops": 2595.5283147838836,
+          "measurement_scope": "device_kernel_only_via_cuda_events"
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 1.062276,
+          "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 15.119673,
+          "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+          "units": "milliseconds"
+        },
+        "memory": {
+          "allocated_bytes": 21102592,
+          "allocated_mib": 20.125,
+          "peak_allocated_bytes": 25296896,
+          "peak_allocated_mib": 24.125,
+          "reserved_bytes": 41943040,
+          "reserved_mib": 40.0,
+          "peak_reserved_bytes": 41943040,
+          "peak_reserved_mib": 40.0,
+          "total_vram_bytes": 3895132160,
+          "free_vram_before_bytes": 3797876736,
+          "free_vram_after_bytes": 3776905216
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 3,
+        "metrics": {
+          "p50_ms": 0.845905,
+          "p95_ms": 0.947209,
+          "p99_ms": 0.995995,
+          "mean_ms": 0.85924258,
+          "min_ms": 0.823178,
+          "max_ms": 0.996796,
+          "stdev_ms": 0.03895809799797467,
+          "iqr_ms": 0.029135000000000022,
+          "cv_percent": 4.5340045878516255,
+          "samples_per_second": 1191747.271183884,
+          "iterations_per_second": 1163.8156945155117,
+          "total_measured_ms": 85.924258,
+          "measured_iterations": 100,
+          "matrices_per_second": 1163.8156945155117,
+          "rows_per_second": 1191747.271183884,
+          "flops_per_iteration": 2147483648.0,
+          "gflops": 2499.2751732578245,
+          "tflops": 2.4992751732578244
+        },
+        "cuda_event_metrics": {
+          "p50_ms": 0.8165920078754425,
+          "p95_ms": 0.867904007434845,
+          "mean_ms": 0.8215584021806717,
+          "gflops": 2613.914777452108,
+          "measurement_scope": "device_kernel_only_via_cuda_events"
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 1.041937,
+          "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 14.87277,
+          "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+          "units": "milliseconds"
+        },
+        "memory": {
+          "allocated_bytes": 21102592,
+          "allocated_mib": 20.125,
+          "peak_allocated_bytes": 25296896,
+          "peak_allocated_mib": 24.125,
+          "reserved_bytes": 41943040,
+          "reserved_mib": 40.0,
+          "peak_reserved_bytes": 41943040,
+          "peak_reserved_mib": 40.0,
+          "total_vram_bytes": 3895132160,
+          "free_vram_before_bytes": 3797876736,
+          "free_vram_after_bytes": 3776905216
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 4,
+        "metrics": {
+          "p50_ms": 0.8577079999999999,
+          "p95_ms": 0.913572,
+          "p99_ms": 0.934977,
+          "mean_ms": 0.8613825199999999,
+          "min_ms": 0.823826,
+          "max_ms": 0.964623,
+          "stdev_ms": 0.027879919314797094,
+          "iqr_ms": 0.03675000000000006,
+          "cv_percent": 3.236647908155496,
+          "samples_per_second": 1188786.6031922728,
+          "iterations_per_second": 1160.924417179954,
+          "total_measured_ms": 86.138252,
+          "measured_iterations": 100,
+          "matrices_per_second": 1160.924417179954,
+          "rows_per_second": 1188786.6031922728,
+          "flops_per_iteration": 2147483648.0,
+          "gflops": 2493.0662024578814,
+          "tflops": 2.4930662024578814
+        },
+        "cuda_event_metrics": {
+          "p50_ms": 0.826416015625,
+          "p95_ms": 0.861952006816864,
+          "mean_ms": 0.8266547220945358,
+          "gflops": 2597.8000132374673,
+          "measurement_scope": "device_kernel_only_via_cuda_events"
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CUDA execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 1.039344,
+          "first_call_init_note": "First-call CUDA context, cuBLAS handle, allocator, and kernel lazy initialization + device sync.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 14.862914,
+          "measurement_method": "torch.cuda.synchronize + perf_counter_ns + cuda.Event",
+          "units": "milliseconds"
+        },
+        "memory": {
+          "allocated_bytes": 21102592,
+          "allocated_mib": 20.125,
+          "peak_allocated_bytes": 25296896,
+          "peak_allocated_mib": 24.125,
+          "reserved_bytes": 41943040,
+          "reserved_mib": 40.0,
+          "peak_reserved_bytes": 41943040,
+          "peak_reserved_mib": 40.0,
+          "total_vram_bytes": 3895132160,
+          "free_vram_before_bytes": 3797876736,
+          "free_vram_after_bytes": 3776905216
+        },
+        "correctness_passed": true
+      }
+    ]
+  },
+  "correctness": {
+    "checked": true,
+    "passed": true,
+    "finite_outputs": true,
+    "reason": "",
+    "shape_match": true,
+    "output_shape": [
+      1024,
+      1024
+    ],
+    "reference_device": "cpu-fp32",
+    "dtype": "fp32",
+    "atol": 0.0001,
+    "rtol": 0.0001,
+    "max_abs_error": 2.0116567611694336e-07,
+    "mean_abs_error": 1.3250426533772952e-08,
+    "max_rel_error": 0.362973690032959,
+    "rmse": 1.873541499719522e-08,
+    "reference_sha256_prefix": "54dfc944eb795e67",
+    "candidate_sha256_prefix": "8320286b66772ae5"
+  },
+  "metrics": {
+    "p50_ms": 0.8577079999999999,
+    "p95_ms": 0.941946,
+    "samples_per_second": 1182135.453582545
+  }
+}

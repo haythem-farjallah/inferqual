@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "workload": {
+    "model": "transformer-1layer-h8-s16-d256-ff512-fp32-seed42-v1",
+    "batch": 16,
+    "width": 256,
+    "threads": 2,
+    "device": "cpu",
+    "runtime": "2.9.1+cu128",
+    "hardware": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+    "iterations": 100,
+    "warmup": 20
+  },
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.8.0-151-generic",
+    "architecture": "x86_64",
+    "python": "3.12.3",
+    "virtualization": {
+      "host_type": "physical",
+      "is_virtualized": false,
+      "hypervisor": null,
+      "detection_method": "systemd-detect-virt",
+      "hypervisor_cpu_flag": false
+    },
+    "cpu": {
+      "model_name": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+      "vendor_id": "GenuineIntel",
+      "logical_cpus": 8,
+      "physical_cores": 4,
+      "sockets": 1,
+      "threads_per_core": 2.0,
+      "online_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "allowed_cpu_count": 8,
+      "caches_cpu0": [
+        {
+          "level": 1,
+          "type": "Data",
+          "size": "32K"
+        },
+        {
+          "level": 1,
+          "type": "Instruction",
+          "size": "32K"
+        },
+        {
+          "level": 2,
+          "type": "Unified",
+          "size": "256K"
+        },
+        {
+          "level": 3,
+          "type": "Unified",
+          "size": "8192K"
+        }
+      ]
+    },
+    "memory": {
+      "total_mib": 31872.21,
+      "available_mib": 20653.12,
+      "free_mib": 4768.58
+    },
+    "numa": {
+      "node_count": 1,
+      "online_nodes": [
+        0
+      ],
+      "memory_nodes": [
+        0
+      ],
+      "mems_allowed": [
+        0
+      ],
+      "accessible_nodes": [
+        0
+      ],
+      "multi_node_accessible": false,
+      "classification": "single_node",
+      "host_type": "physical",
+      "hypervisor": null,
+      "tools": {
+        "numactl": "/usr/bin/numactl",
+        "numastat": "/usr/bin/numastat",
+        "taskset": "/usr/bin/taskset"
+      },
+      "nodes": [
+        {
+          "node_id": 0,
+          "cpus": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "cpu_count": 8,
+          "memory_mib": {
+            "total_mib": 31872.21,
+            "free_mib": 4768.58,
+            "used_mib": 27103.64
+          },
+          "distances": [
+            10
+          ],
+          "vmstat_numa": {
+            "numa_hit": 867761974,
+            "numa_miss": 0,
+            "numa_foreign": 0,
+            "numa_interleave": 101,
+            "numa_local": 867761974,
+            "numa_other": 0
+          }
+        }
+      ]
+    },
+    "accelerators": {
+      "cuda": {
+        "available": true,
+        "device_count": 1,
+        "devices": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce GTX 1650",
+            "compute_capability": "7.5",
+            "total_memory_bytes": 3895132160,
+            "total_memory_mib": 3714.69,
+            "multi_processor_count": 14,
+            "driver_version": "580.196.07"
+          }
+        ],
+        "cuda_runtime_version": "12.8",
+        "cudnn_version": 91002,
+        "driver_version": "580.196.07",
+        "nvidia_smi": {
+          "available": true,
+          "driver_version": "580.196.07",
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce GTX 1650",
+              "driver_version": "580.196.07",
+              "memory_total_mib": 4096.0,
+              "memory_free_mib": 3709.0,
+              "temperature_c": 62.0,
+              "power_limit_w": null
+            }
+          ],
+          "reason": null
+        },
+        "reason": null
+      },
+      "tpu": {
+        "available": false,
+        "preferred_backend": null,
+        "available_backends": [],
+        "jax": {
+          "installed": false,
+          "version": null,
+          "jaxlib_version": null,
+          "tpu_available": false,
+          "devices": [],
+          "reason": "jax not installed: No module named 'jax'"
+        },
+        "torch_xla": {
+          "installed": false,
+          "version": null,
+          "tpu_available": false,
+          "devices": [],
+          "reason": "torch_xla not installed: No module named 'torch_xla'"
+        },
+        "reason": "No real TPU hardware detected. JAX: jax not installed: No module named 'jax'; PyTorch/XLA: torch_xla not installed: No module named 'torch_xla'."
+      },
+      "dcgm": {
+        "supported": false,
+        "value": null,
+        "reason": "DCGM telemetry requires NVIDIA DCGM service and is not enabled in local mode"
+      }
+    },
+    "runtimes": {
+      "python": "3.12.3",
+      "torch": "2.9.1+cu128",
+      "numpy": "2.5.5",
+      "jax": null,
+      "jaxlib": null,
+      "torch_xla": null,
+      "cuda_runtime": "12.8",
+      "cudnn": 91002,
+      "nvidia_driver": "580.196.07"
+    }
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-08T09:40:28.947235Z",
+    "command": [
+      "benchmarks/inference.py",
+      "--device",
+      "cpu",
+      "--workload",
+      "transformer",
+      "--batch",
+      "16",
+      "--width",
+      "256",
+      "--seq-len",
+      "16",
+      "--threads",
+      "2",
+      "--iterations",
+      "100",
+      "--warmup",
+      "20",
+      "--trials",
+      "5",
+      "--output",
+      "reports/clean-evidence/cpu-transformer-fp32.json"
+    ],
+    "git_commit": "6b5ce79627a15755302acc1535f2f92af7031307",
+    "git_branch": "HEAD",
+    "git_dirty": false,
+    "execution_context": "local"
+  },
+  "experiment": {
+    "workload_identity": {
+      "kind": "transformer",
+      "model_id": "transformer-1layer-h8-s16-d256-ff512-fp32-seed42-v1",
+      "dtype": "fp32",
+      "seed": 42,
+      "dimensions": {
+        "batch": 16,
+        "sequence_length": 16,
+        "d_model": 256,
+        "ffn_dim": 512
+      },
+      "sequence_length": 16,
+      "model_config": {
+        "layers": 1,
+        "attention_heads": 8,
+        "head_dim": 32,
+        "ffn_activation": "gelu_exact",
+        "residual_connections": true
+      },
+      "throughput_unit": "sequences_per_second (batch; see tokens_per_second = samples_per_second * seq_len)",
+      "flop_formula": "16 * batch * seq_len * width^2 + 4 * batch * seq_len^2 * width (GEMM 2*M*N*K)"
+    },
+    "trials_requested": 5,
+    "injected_delay_ms": 0.0,
+    "synthetic_delay": false,
+    "synthetic_delay_note": null,
+    "timing_synchronization": "synchronous CPU execution timed with time.perf_counter_ns()",
+    "startup_overhead": {
+      "compilation_ms": null,
+      "compilation_applicable": false,
+      "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+      "first_call_init_ms": 2.312981,
+      "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+      "warmup_iterations": 19,
+      "warmup_total_ms": 42.770549,
+      "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+      "units": "milliseconds",
+      "warmup_iterations_total": 20
+    },
+    "extended_metrics": {
+      "p50_ms": 2.1694815,
+      "p95_ms": 2.840442,
+      "p99_ms": 3.206015,
+      "mean_ms": 2.31175481,
+      "samples_per_second": 6921.149219972857,
+      "units": {
+        "latency": "milliseconds",
+        "throughput": "samples_per_second",
+        "compute": "gflops"
+      },
+      "gflops": 117.9319531728367,
+      "tflops": 0.1179319531728367,
+      "tokens_per_second": 110738.38751956572
+    },
+    "trials_summary": {
+      "count": 5,
+      "aggregation": "median_across_trials",
+      "p50_ms": {
+        "median": 2.1694815,
+        "mean": 2.1687105,
+        "min": 2.091608,
+        "max": 2.2580470000000004,
+        "stdev": 0.07183400334103635,
+        "iqr": 0.11514800000000003,
+        "cv_percent": 3.312291029210047
+      },
+      "p95_ms": {
+        "median": 2.840442,
+        "mean": 2.8674982,
+        "min": 2.543779,
+        "max": 3.105549,
+        "stdev": 0.2333130934467674,
+        "iqr": 0.313663,
+        "cv_percent": 8.1364686975834
+      },
+      "samples_per_second": {
+        "median": 6921.149219972857,
+        "mean": 7025.4084141629455,
+        "min": 6731.767344735153,
+        "max": 7372.418999048147,
+        "stdev": 255.31634519302565,
+        "iqr": 289.6185820692617,
+        "cv_percent": 3.6341850913367257
+      },
+      "first_call_init_ms": {
+        "median": 2.312981,
+        "mean": 2.3470022,
+        "min": 2.11779,
+        "max": 2.573331,
+        "stdev": 0.2151075376775534,
+        "iqr": 0.39870700000000037,
+        "cv_percent": 9.165203921732727
+      },
+      "warmup_total_ms": {
+        "median": 42.031738,
+        "mean": 42.167893400000004,
+        "min": 41.284763,
+        "max": 43.446018,
+        "stdev": 0.9404023690582153,
+        "iqr": 1.4641500000000036,
+        "cv_percent": 2.2301383664999856
+      },
+      "gflops": {
+        "median": 117.9319531728367,
+        "mean": 119.70846311595153,
+        "min": 114.70500722318636,
+        "max": 125.62130139562103,
+        "stdev": 4.350427119628237,
+        "iqr": 4.934915282567701,
+        "cv_percent": 3.634185091336729
+      }
+    },
+    "trials": [
+      {
+        "trial_index": 0,
+        "metrics": {
+          "p50_ms": 2.2580470000000004,
+          "p95_ms": 2.840442,
+          "p99_ms": 3.206015,
+          "mean_ms": 2.3168112,
+          "min_ms": 1.908914,
+          "max_ms": 3.401381,
+          "stdev_ms": 0.3016147060404694,
+          "iqr_ms": 0.44870699999999974,
+          "cv_percent": 13.0185276228149,
+          "samples_per_second": 6906.043962494657,
+          "iterations_per_second": 431.62774765591604,
+          "total_measured_ms": 231.68112,
+          "measured_iterations": 100,
+          "sequences_per_second": 6906.043962494657,
+          "tokens_per_second": 110496.7033999145,
+          "flops_per_iteration": 272629760.0,
+          "gflops": 117.67456925277295,
+          "tflops": 0.11767456925277295
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 2.312981,
+          "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 42.770549,
+          "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+          "units": "milliseconds"
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 1,
+        "metrics": {
+          "p50_ms": 2.104634,
+          "p95_ms": 2.543779,
+          "p99_ms": 2.571809,
+          "mean_ms": 2.17025104,
+          "min_ms": 1.906645,
+          "max_ms": 2.578029,
+          "stdev_ms": 0.19763613680767242,
+          "iqr_ms": 0.32292900000000024,
+          "cv_percent": 9.106602561871018,
+          "samples_per_second": 7372.418999048147,
+          "iterations_per_second": 460.7761874405092,
+          "total_measured_ms": 217.025104,
+          "measured_iterations": 100,
+          "sequences_per_second": 7372.418999048147,
+          "tokens_per_second": 117958.70398477036,
+          "flops_per_iteration": 272629760.0,
+          "gflops": 125.62130139562103,
+          "tflops": 0.12562130139562103
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 2.11779,
+          "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 41.306399,
+          "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+          "units": "milliseconds"
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 2,
+        "metrics": {
+          "p50_ms": 2.219782,
+          "p95_ms": 3.080692,
+          "p99_ms": 3.304231,
+          "mean_ms": 2.3767904,
+          "min_ms": 1.914005,
+          "max_ms": 3.308506,
+          "stdev_ms": 0.3717933087278033,
+          "iqr_ms": 0.5624829999999998,
+          "cv_percent": 15.642662841780384,
+          "samples_per_second": 6731.767344735153,
+          "iterations_per_second": 420.73545904594704,
+          "total_measured_ms": 237.67904,
+          "measured_iterations": 100,
+          "sequences_per_second": 6731.767344735153,
+          "tokens_per_second": 107708.27751576244,
+          "flops_per_iteration": 272629760.0,
+          "gflops": 114.70500722318636,
+          "tflops": 0.11470500722318636
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 2.564808,
+          "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 42.031738,
+          "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+          "units": "milliseconds"
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 3,
+        "metrics": {
+          "p50_ms": 2.091608,
+          "p95_ms": 2.767029,
+          "p99_ms": 2.898457,
+          "mean_ms": 2.22356175,
+          "min_ms": 1.902388,
+          "max_ms": 3.118261,
+          "stdev_ms": 0.3051886212099127,
+          "iqr_ms": 0.420096,
+          "cv_percent": 13.725214566670466,
+          "samples_per_second": 7195.662544563918,
+          "iterations_per_second": 449.7289090352449,
+          "total_measured_ms": 222.356175,
+          "measured_iterations": 100,
+          "sequences_per_second": 7195.662544563918,
+          "tokens_per_second": 115130.6007130227,
+          "flops_per_iteration": 272629760.0,
+          "gflops": 122.60948453534066,
+          "tflops": 0.12260948453534065
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 2.166101,
+          "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 41.284763,
+          "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+          "units": "milliseconds"
+        },
+        "correctness_passed": true
+      },
+      {
+        "trial_index": 4,
+        "metrics": {
+          "p50_ms": 2.1694815,
+          "p95_ms": 3.105549,
+          "p99_ms": 3.766099,
+          "mean_ms": 2.31175481,
+          "min_ms": 1.894794,
+          "max_ms": 3.862737,
+          "stdev_ms": 0.41513381206807964,
+          "iqr_ms": 0.5397669999999999,
+          "cv_percent": 17.957519122370925,
+          "samples_per_second": 6921.149219972857,
+          "iterations_per_second": 432.5718262483036,
+          "total_measured_ms": 231.175481,
+          "measured_iterations": 100,
+          "sequences_per_second": 6921.149219972857,
+          "tokens_per_second": 110738.38751956572,
+          "flops_per_iteration": 272629760.0,
+          "gflops": 117.9319531728367,
+          "tflops": 0.1179319531728367
+        },
+        "startup_overhead": {
+          "compilation_ms": null,
+          "compilation_applicable": false,
+          "compilation_note": "Eager PyTorch CPU execution (no AOT/JIT graph compilation); see first_call_init_ms.",
+          "first_call_init_ms": 2.573331,
+          "first_call_init_note": "First-call CPU BLAS/threadpool and cache cold initialization.",
+          "warmup_iterations": 19,
+          "warmup_total_ms": 43.446018,
+          "measurement_method": "time.perf_counter_ns synchronous CPU execution",
+          "units": "milliseconds"
+        },
+        "correctness_passed": true
+      }
+    ]
+  },
+  "correctness": {
+    "checked": true,
+    "passed": true,
+    "finite_outputs": true,
+    "reason": "",
+    "shape_match": true,
+    "output_shape": [
+      16,
+      16,
+      256
+    ],
+    "reference_device": "cpu-fp32",
+    "dtype": "fp32",
+    "atol": 0.0001,
+    "rtol": 0.0001,
+    "max_abs_error": 0.0,
+    "mean_abs_error": 0.0,
+    "max_rel_error": 0.0,
+    "rmse": 0.0,
+    "reference_sha256_prefix": "c6ab3d7cb1a00a74",
+    "candidate_sha256_prefix": "c6ab3d7cb1a00a74"
+  },
+  "metrics": {
+    "p50_ms": 2.1694815,
+    "p95_ms": 2.840442,
+    "samples_per_second": 6921.149219972857
+  }
+}

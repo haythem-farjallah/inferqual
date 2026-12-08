@@ -1,0 +1,1 @@
+incomparable workloads: workload.threads baseline="2" candidate="1"; workload.device baseline="cpu" candidate="cuda" (device class cpu vs gpu is never comparable); workload.hardware baseline="Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz" candidate="NVIDIA GeForce GTX 1650"

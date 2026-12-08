@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "base_sha": "1111111111111111111111111111111111111111",
+  "candidate_sha": "2222222222222222222222222222222222222222",
+  "plan_sha256": "60b3e1fb45340ffc12af081213d57afed864544a4e0858dbb460354a989c2937",
+  "suites": [
+    {
+      "suite": "unit",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/unit/go-test.json",
+          "sha256": "13eac1f9652be22d962b2cedb34e064081c98622367c80f9e36f7f467ecdc59e",
+          "kind": "go_test_json"
+        }
+      ]
+    },
+    {
+      "suite": "cpu",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/cpu/baseline.json",
+          "sha256": "99009298ce24c6dbf33dc0d9dec8fcb040c4b6c3195667072c0efbb38b1b6db9",
+          "kind": "baseline_report"
+        },
+        {
+          "path": "artifacts/cpu/candidate.json",
+          "sha256": "fbb6b53b527a7fbb545e68ac63362691ea25bb7da2c28275c951d22ff7bac12f",
+          "kind": "benchmark_report"
+        },
+        {
+          "path": "artifacts/cpu/gate.json",
+          "sha256": "479c3c665aa036058e40223ac0de5ebaa8261f67b91e9cecf4e8ad927fa71c47",
+          "kind": "gate_diagnostic"
+        }
+      ]
+    },
+    {
+      "suite": "gpu",
+      "status": "UNAVAILABLE",
+      "reason": "no CUDA device on the runner"
+    },
+    {
+      "suite": "kubernetes",
+      "status": "NOT_RUN",
+      "reason": "cluster job not scheduled"
+    }
+  ]
+}

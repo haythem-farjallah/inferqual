@@ -1,0 +1,5 @@
+{"Action":"start","Package":"example/contract"}
+{"Action":"run","Package":"example/contract","Test":"TestIllustrative"}
+{"Action":"output","Package":"example/contract","Test":"TestIllustrative","Output":"=== RUN   TestIllustrative (contract example, not real test output)\n"}
+{"Action":"pass","Package":"example/contract","Test":"TestIllustrative","Elapsed":0}
+{"Action":"pass","Package":"example/contract","Elapsed":0.01}

@@ -1,0 +1,1 @@
+candidate: status NOT_RUN (Real TPU unavailable for backend='auto' (no silent CPU fallback): No real TPU hardware detected. JAX: jax not installed: No module named 'jax'; PyTorch/XLA: torch_xla not installed: No module named 'torch_xla'.): no measurement to qualify

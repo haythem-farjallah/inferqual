@@ -1,0 +1,12 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {"name": "inferqual-contract-example"},
+  "status": {
+    "succeeded": 1,
+    "conditions": [
+      {"type": "SuccessCriteriaMet", "status": "True"},
+      {"type": "Complete", "status": "True"}
+    ]
+  }
+}

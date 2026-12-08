@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "base_sha": "1111111111111111111111111111111111111111",
+  "candidate_sha": "2222222222222222222222222222222222222222",
+  "plan_sha256": "60b3e1fb45340ffc12af081213d57afed864544a4e0858dbb460354a989c2937",
+  "suites": [
+    {
+      "suite": "unit",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/unit/go-test.json",
+          "sha256": "13eac1f9652be22d962b2cedb34e064081c98622367c80f9e36f7f467ecdc59e",
+          "kind": "go_test_json"
+        }
+      ]
+    },
+    {
+      "suite": "cpu",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/cpu/baseline.json",
+          "sha256": "99009298ce24c6dbf33dc0d9dec8fcb040c4b6c3195667072c0efbb38b1b6db9",
+          "kind": "baseline_report"
+        },
+        {
+          "path": "artifacts/cpu/candidate.json",
+          "sha256": "fbb6b53b527a7fbb545e68ac63362691ea25bb7da2c28275c951d22ff7bac12f",
+          "kind": "benchmark_report"
+        },
+        {
+          "path": "artifacts/cpu/gate.json",
+          "sha256": "479c3c665aa036058e40223ac0de5ebaa8261f67b91e9cecf4e8ad927fa71c47",
+          "kind": "gate_diagnostic"
+        }
+      ]
+    },
+    {
+      "suite": "gpu",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/gpu/baseline.json",
+          "sha256": "ceb9c5c5c390560521b0521b672d7c938e8b2ede9c97210f69ecd907e0c26dab",
+          "kind": "baseline_report"
+        },
+        {
+          "path": "artifacts/gpu/candidate.json",
+          "sha256": "7901f80549aa049619b6b932511a0a8fe3eb8d1426cd9fd43291b7c773424a50",
+          "kind": "benchmark_report"
+        },
+        {
+          "path": "artifacts/gpu/gate.json",
+          "sha256": "39f2ada2119a58d2e85b750f5622b7074538fe23ed3673090fdabda25c6f601c",
+          "kind": "gate_diagnostic"
+        }
+      ]
+    },
+    {
+      "suite": "kubernetes",
+      "status": "PASS",
+      "artifacts": [
+        {
+          "path": "artifacts/kubernetes/job.json",
+          "sha256": "208ba2d16dc1ee2820ae7cf116f04cf71f5e059d6e26e3371bcf1435483eb542",
+          "kind": "k8s_job"
+        },
+        {
+          "path": "artifacts/kubernetes/candidate.json",
+          "sha256": "8fac49b04442a17139de5b319983c53e518d5ccd8c6a8aa0a57feb4e1a098cbb",
+          "kind": "benchmark_report"
+        }
+      ]
+    }
+  ]
+}

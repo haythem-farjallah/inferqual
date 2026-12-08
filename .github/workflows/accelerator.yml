@@ -1,0 +1,133 @@
+name: Trusted release qualification
+on: workflow_dispatch
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      suites: ${{ steps.plan.outputs.suites }}
+      digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - id: plan
+        name: Plan from the approved previous release
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ vars.QUAL_RELEASE_BASE }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
+          scripts/plan.sh "$BASE" "$GITHUB_SHA"
+          {
+            jq -er '.plan_sha256' reports/plan/plan.json | sed 's/^/digest=/'
+            jq -cr '.required' reports/plan/plan.json | sed 's/^/suites=/'
+            echo "base=$BASE"
+          } >> "$GITHUB_OUTPUT"
+
+  produce:
+    name: Produce ${{ matrix.suite }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
+    runs-on: ubuntu-latest
+    environment: qualification-${{ matrix.suite }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: matrix.suite == 'unit' || matrix.suite == 'cpu'
+        run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.2.6
+      - name: Run selected suite and seal its evidence
+        env:
+          SUITE: ${{ matrix.suite }}
+          PLAN_DIGEST: ${{ needs.plan.outputs.digest }}
+          BASELINE: ${{ vars.QUAL_BASELINE_JSON }}
+          IMAGE: ${{ vars.QUAL_IMAGE }}
+          IMAGE_REVISION: ${{ vars.QUAL_IMAGE_REVISION }}
+          ACCELERATOR_COUNT: ${{ vars.QUAL_ACCELERATOR_COUNT }}
+          SELECTORS: ${{ vars.QUAL_NODE_SELECTORS }}
+          NAMESPACE: ${{ vars.QUAL_NAMESPACE }}
+          CLUSTER_CONFIG: ${{ secrets.QUAL_KUBECONFIG }}
+        run: scripts/release-suite.sh "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/suite/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    needs: [plan, produce]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Verify artifact origin and integrity, then aggregate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_DIGEST: ${{ needs.plan.outputs.digest }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ needs.plan.outputs.base }}
+          TRUSTED_BASELINES: ${{ vars.QUAL_TRUSTED_BASELINES_JSON }}
+        run: |
+          set -euo pipefail
+          scripts/plan.sh "$BASE" "$GITHUB_SHA" reports/release
+          python3 scripts/release_evidence.py collect reports/release/plan.json reports/release
+          go build -o "$RUNNER_TEMP/inferqual" ./cmd/inferqual
+          extra_args=()
+          if [ -n "${TRUSTED_BASELINES:-}" ]; then
+            printf '%s' "$TRUSTED_BASELINES" > "$RUNNER_TEMP/trusted-baselines.json"
+            extra_args=(-trusted-baselines "$RUNNER_TEMP/trusted-baselines.json")
+          fi
+          "$RUNNER_TEMP/inferqual" release -plan reports/release/plan.json \
+            -evidence reports/release/evidence.json -artifact-root reports/release \
+            "${extra_args[@]}" \
+            -report reports/release/decision.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/release/
+          if-no-files-found: error
+          retention-days: 14

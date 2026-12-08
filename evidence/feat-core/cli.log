@@ -1,0 +1,71 @@
+date_utc: 2026-12-08T09:56:51Z
+HEAD: fa76b0187ad2c0d413d2d8ccb3242648647bc9d0 (working tree committed on top of HEAD); binary built with go1.22.12
+
+### v0.1 examples: default output must be byte-identical
+$ inferqual --baseline examples/baseline.json --candidate examples/baseline.json
+exit=0
+diff vs examples/pass.json: identical
+$ inferqual --baseline examples/baseline.json --candidate examples/injected.json
+exit=1
+diff vs examples/fail.json: identical
+
+### release over examples/contract (cwd examples/contract)
+$ inferqual release -plan plan.json -evidence evidence-qualified.json -trusted-baselines trusted-baselines.json
+release verdict: QUALIFIED (exit 0)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    yes       no        
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=0
+
+$ inferqual release -plan plan.json -evidence evidence-fail.json -trusted-baselines trusted-baselines.json
+release verdict: NOT_QUALIFIED (exit 1)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    yes       no        
+gpu         yes       FAIL    no        yes       p95_ms regressed 100% (limit 25%)
+kubernetes  yes       PASS    yes       no        
+exit=1
+
+$ inferqual release -plan plan.json -evidence evidence-incomplete.json -trusted-baselines trusted-baselines.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS       ACCEPTED  BLOCKING  REASON
+unit        yes       PASS         yes       no        
+cpu         yes       PASS         yes       no        
+gpu         yes       UNAVAILABLE  no        yes       no CUDA device on the runner
+kubernetes  yes       NOT_RUN      no        yes       cluster job not scheduled
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-hash-mismatch.json -trusted-baselines trusted-baselines.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    no        yes       artifact artifacts/unit/go-test.json: sha256 mismatch: evidence=0000000000000000000000000000000000000000000000000000000000000000 file=13eac1f9652be22d962b2cedb34e064081c98622367c80f9e36f7f467ecdc59e
+cpu         yes       PASS    yes       no        
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-gate-without-correctness.json -trusted-baselines trusted-baselines.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    no        yes       gate_diagnostic artifacts/cpu/gate-without-correctness.json: comparison was not run with -require-correctness, so it does not qualify
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-stale-sha.json -trusted-baselines trusted-baselines.json
+stale evidence: does not belong to this plan: candidate_sha plan=2222222222222222222222222222222222222222 evidence=3333333333333333333333333333333333333333
+release verdict: INVALID (exit 2)
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-qualified.json   (no -trusted-baselines)
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    no        yes       baseline_report artifacts/cpu/baseline.json: sha256 99009298ce24c6dbf33dc0d9dec8fcb040c4b6c3195667072c0efbb38b1b6db9 is not an approved cpu baseline in the trusted baseline configuration
+gpu         yes       PASS    no        yes       baseline_report artifacts/gpu/baseline.json: sha256 ceb9c5c5c390560521b0521b672d7c938e8b2ede9c97210f69ecd907e0c26dab is not an approved gpu baseline in the trusted baseline configuration
+kubernetes  yes       PASS    yes       no        
+exit=2
+
