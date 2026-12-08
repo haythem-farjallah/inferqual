@@ -1,32 +1,68 @@
 name: Qualification
 on: [push, pull_request]
+permissions:
+  contents: read
+env:
+  GOTOOLCHAIN: local
 jobs:
   qualify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.22.x'
+          go-version: '1.22.12'
           cache: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: go test ./...
-      - run: go build -o inferqual ./cmd/inferqual
-      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
-      - name: Verify regression gate using an injected delay
-        shell: bash
+      - name: Plan changed paths
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          python benchmarks/inference.py --output reports/baseline.json
-          python benchmarks/inference.py --output reports/injected.json --inject-delay-ms 5
-          ./inferqual --baseline reports/baseline.json --candidate reports/baseline.json > reports/pass.json
-          rc=0
-          ./inferqual --baseline reports/baseline.json --candidate reports/injected.json > reports/fail.json || rc=$?
-          test "$rc" -eq 1
+          if [[ "$BASE" =~ ^0+$ ]]; then
+            mkdir -p reports/plan
+            git ls-tree -rz --name-only HEAD > reports/plan/paths.z
+            printf '%s\n' "$BASE" "$GITHUB_SHA" > reports/plan/revisions.txt
+            go run ./cmd/qualplan -base "$BASE" -head "$GITHUB_SHA" < reports/plan/paths.z > reports/plan/plan.json
+          else
+            scripts/plan.sh "$BASE" "$GITHUB_SHA"
+          fi
+          selected=$(jq -r '(.required | index("kubernetes")) != null' reports/plan/plan.json)
+          echo "kubernetes=$selected" >> "$GITHUB_OUTPUT"
+      - run: python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy==2.2.6
+      - name: Tests, static analysis, builds and deterministic gate smoke
+        run: |
+          set -eo pipefail
+          scripts/check.sh 2>&1 | tee reports/check.log
+      - name: Execute live CPU workload
+        run: |
+          python benchmarks/inference.py --device cpu --execution-context github-actions --output reports/cpu.json
+          reports/check/inferqual --require-correctness --baseline reports/cpu.json --candidate reports/cpu.json \
+            --report reports/cpu-validation-diagnostic.json > reports/cpu-validation.json
+      - name: Execute selected Kubernetes CPU Job on disposable kind
+        if: steps.plan.outputs.kubernetes == 'true'
+        run: scripts/kind-smoke.sh
+      - name: Report hardware coverage
+        if: always() && steps.plan.outcome == 'success'
+        run: |
+          jq -r '.required[] | select(. == "gpu" or . == "tpu" or . == "numa") |
+            "Required suite " + . + " was NOT_RUN on the hosted PR/push runner."' \
+            reports/plan/plan.json | tee reports/hosted-coverage.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: benchmark-reports
-          path: reports/
+          name: qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            !reports/check/inferqual
+            !reports/check/qualplan
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,28 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {"generateName": "inferqual-"},
+  "spec": {
+    "activeDeadlineSeconds": 300,
+    "backoffLimit": 0,
+    "ttlSecondsAfterFinished": 900,
+    "template": {"spec": {
+      "automountServiceAccountToken": false,
+      "restartPolicy": "Never",
+      "terminationGracePeriodSeconds": 5,
+      "securityContext": {"runAsNonRoot": true, "runAsUser": 65532, "runAsGroup": 65532, "fsGroup": 65532, "seccompProfile": {"type": "RuntimeDefault"}},
+      "containers": [{
+        "name": "benchmark",
+        "image": "inferqual-ci:local",
+        "imagePullPolicy": "IfNotPresent",
+        "command": ["python", "/app/scripts/job-report.py"],
+        "args": ["cpu"],
+        "securityContext": {"readOnlyRootFilesystem": true, "allowPrivilegeEscalation": false, "capabilities": {"drop": ["ALL"]}},
+        "env": [{"name": "HOME", "value": "/tmp"}, {"name": "PYTHONDONTWRITEBYTECODE", "value": "1"}],
+        "resources": {"requests": {"cpu": "1", "memory": "512Mi"}, "limits": {"cpu": "1", "memory": "1Gi"}},
+        "volumeMounts": [{"name": "tmp", "mountPath": "/tmp"}]
+      }],
+      "volumes": [{"name": "tmp", "emptyDir": {"sizeLimit": "256Mi"}}]
+    }}
+  }
+}

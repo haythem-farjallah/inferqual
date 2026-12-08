@@ -1,0 +1,5 @@
+{
+  "cpu": {"device": "cpu"},
+  "gpu": {"device": "cuda", "resource": "nvidia.com/gpu", "count": 1, "memory": "4Gi"},
+  "tpu": {"device": "xla", "resource": "google.com/tpu", "count": 4, "memory": "8Gi", "nodeSelector": {"cloud.google.com/gke-tpu-accelerator": "tpu-v4-podslice", "cloud.google.com/gke-tpu-topology": "2x2x1"}}
+}
