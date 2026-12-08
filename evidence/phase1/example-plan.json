@@ -1,0 +1,29 @@
+{
+  "required": [
+    "unit",
+    "cpu",
+    "numa",
+    "tpu",
+    "kubernetes"
+  ],
+  "reasons": {
+    "cpu": [
+      "benchmarks/numa/locality.py",
+      "benchmarks/tpu/runner.py"
+    ],
+    "kubernetes": [
+      "benchmarks/numa/locality.py",
+      "benchmarks/tpu/runner.py"
+    ],
+    "numa": [
+      "benchmarks/numa/locality.py"
+    ],
+    "tpu": [
+      "benchmarks/tpu/runner.py"
+    ],
+    "unit": [
+      "benchmarks/numa/locality.py",
+      "benchmarks/tpu/runner.py"
+    ]
+  }
+}

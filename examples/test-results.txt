@@ -1,0 +1,27 @@
+?   	github.com/haythem-farjallah/inferqual/cmd/inferqual	[no test files]
+=== RUN   TestCompare
+=== RUN   TestCompare/identical
+=== RUN   TestCompare/improvement
+=== RUN   TestCompare/boundary
+=== RUN   TestCompare/latency
+=== RUN   TestCompare/throughput
+=== RUN   TestCompare/both
+--- PASS: TestCompare (0.00s)
+    --- PASS: TestCompare/identical (0.00s)
+    --- PASS: TestCompare/improvement (0.00s)
+    --- PASS: TestCompare/boundary (0.00s)
+    --- PASS: TestCompare/latency (0.00s)
+    --- PASS: TestCompare/throughput (0.00s)
+    --- PASS: TestCompare/both (0.00s)
+=== RUN   TestRejectIncomparable
+--- PASS: TestRejectIncomparable (0.00s)
+=== RUN   TestRejectInvalidMetrics
+--- PASS: TestRejectInvalidMetrics (0.00s)
+=== RUN   TestRejectInvalidThreshold
+--- PASS: TestRejectInvalidThreshold (0.00s)
+=== RUN   TestRejectInvalidSchema
+--- PASS: TestRejectInvalidSchema (0.00s)
+=== RUN   TestRejectInvalidOrdering
+--- PASS: TestRejectInvalidOrdering (0.00s)
+PASS
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	0.003s

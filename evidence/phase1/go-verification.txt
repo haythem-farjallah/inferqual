@@ -1,0 +1,4 @@
+?   	github.com/haythem-farjallah/inferqual/cmd/inferqual	[no test files]
+?   	github.com/haythem-farjallah/inferqual/cmd/qualplan	[no test files]
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.018s
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.012s

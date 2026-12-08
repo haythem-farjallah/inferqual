@@ -1,0 +1,5 @@
+/inferqual
+/reports/
+.venv/
+__pycache__/
+*.pyc

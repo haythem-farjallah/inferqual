@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "metric": "p95_ms",
+      "baseline": 0.143746,
+      "candidate": 0.143746,
+      "regression_percent": 0,
+      "limit_percent": 25,
+      "passed": true
+    },
+    {
+      "metric": "samples_per_second",
+      "baseline": 275999.6048030659,
+      "candidate": 275999.6048030659,
+      "regression_percent": -0,
+      "limit_percent": 20,
+      "passed": true
+    }
+  ]
+}

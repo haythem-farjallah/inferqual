@@ -1,0 +1,32 @@
+name: Qualification
+on: [push, pull_request]
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.x'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: go test ./...
+      - run: go build -o inferqual ./cmd/inferqual
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify regression gate using an injected delay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python benchmarks/inference.py --output reports/baseline.json
+          python benchmarks/inference.py --output reports/injected.json --inject-delay-ms 5
+          ./inferqual --baseline reports/baseline.json --candidate reports/baseline.json > reports/pass.json
+          rc=0
+          ./inferqual --baseline reports/baseline.json --candidate reports/injected.json > reports/fail.json || rc=$?
+          test "$rc" -eq 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-reports
+          path: reports/
