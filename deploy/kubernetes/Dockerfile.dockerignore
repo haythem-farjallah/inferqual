@@ -1,0 +1,6 @@
+**
+!benchmarks/
+!benchmarks/**
+!scripts/
+!scripts/job-report.py
+**/__pycache__/
