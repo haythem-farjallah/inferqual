@@ -1,0 +1,42 @@
+test_cuda_unavailable_returns_not_run_no_cpu_fallback (test_accelerators.TestAcceleratorQualification.test_cuda_unavailable_returns_not_run_no_cpu_fallback) ... ok
+test_jax_cpu_only_is_rejected_as_not_tpu (test_accelerators.TestAcceleratorQualification.test_jax_cpu_only_is_rejected_as_not_tpu) ... ok
+test_mocked_jax_tpu_execution_separates_compile_and_syncs (test_accelerators.TestAcceleratorQualification.test_mocked_jax_tpu_execution_separates_compile_and_syncs) ... ok
+test_mocked_torch_xla_tpu_execution_separates_compile_and_syncs (test_accelerators.TestAcceleratorQualification.test_mocked_torch_xla_tpu_execution_separates_compile_and_syncs) ... ok
+test_real_cuda_gpu_mlp_and_matmul_qualification (test_accelerators.TestAcceleratorQualification.test_real_cuda_gpu_mlp_and_matmul_qualification) ... ok
+test_torch_xla_cpu_device_is_rejected_as_not_tpu (test_accelerators.TestAcceleratorQualification.test_torch_xla_cpu_device_is_rejected_as_not_tpu) ... ok
+test_tpu_unavailable_returns_not_run_no_cpu_fallback (test_accelerators.TestAcceleratorQualification.test_tpu_unavailable_returns_not_run_no_cpu_fallback) ... ok
+test_live_host_environment_discovery (test_discovery.TestDiscoveryParsersAndTopology.test_live_host_environment_discovery) ... ok
+test_parse_linux_id_list (test_discovery.TestDiscoveryParsersAndTopology.test_parse_linux_id_list) ... ok
+test_parse_meminfo_and_proc_status (test_discovery.TestDiscoveryParsersAndTopology.test_parse_meminfo_and_proc_status) ... ok
+test_physical_two_node_numa_discovery (test_discovery.TestDiscoveryParsersAndTopology.test_physical_two_node_numa_discovery) ... ok
+test_restricted_mems_allowed_blocks_multi_node (test_discovery.TestDiscoveryParsersAndTopology.test_restricted_mems_allowed_blocks_multi_node) ... ok
+test_virtual_qemu_two_node_numa_classified_virtual (test_discovery.TestDiscoveryParsersAndTopology.test_virtual_qemu_two_node_numa_classified_virtual) ... ok
+test_compute_vmstat_deltas (test_numa_and_contention.TestNumaAndContention.test_compute_vmstat_deltas) ... ok
+test_parse_numa_maps_anon_pages (test_numa_and_contention.TestNumaAndContention.test_parse_numa_maps_anon_pages) ... ok
+test_safe_contention_experiments_produce_valid_v1_reports (test_numa_and_contention.TestNumaAndContention.test_safe_contention_experiments_produce_valid_v1_reports) ... ok
+test_single_node_numa_marks_not_run (test_numa_and_contention.TestNumaAndContention.test_single_node_numa_marks_not_run) ... ok
+test_virtual_numa_experiment_labeled_virtual_only (test_numa_and_contention.TestNumaAndContention.test_virtual_numa_experiment_labeled_virtual_only) ... ok
+test_colab_notebook_is_valid_ipynb (test_schema_and_gate.TestSchemaValidation.test_colab_notebook_is_valid_ipynb) ... ok
+test_fail_report_requires_reason (test_schema_and_gate.TestSchemaValidation.test_fail_report_requires_reason) ... ok
+test_not_run_cannot_carry_passing_metrics (test_schema_and_gate.TestSchemaValidation.test_not_run_cannot_carry_passing_metrics) ... ok
+test_not_run_report_valid_and_has_null_metrics (test_schema_and_gate.TestSchemaValidation.test_not_run_report_valid_and_has_null_metrics) ... ok
+test_python_reports_compatible_with_go_gate (test_schema_and_gate.TestSchemaValidation.test_python_reports_compatible_with_go_gate) ... ok
+test_rejects_checked_false_with_passed_true (test_schema_and_gate.TestSchemaValidation.test_rejects_checked_false_with_passed_true) ... ok
+test_rejects_non_finite_or_zero_metrics (test_schema_and_gate.TestSchemaValidation.test_rejects_non_finite_or_zero_metrics) ... ok
+test_rejects_p95_less_than_p50 (test_schema_and_gate.TestSchemaValidation.test_rejects_p95_less_than_p50) ... ok
+test_rejects_pass_with_failing_correctness (test_schema_and_gate.TestSchemaValidation.test_rejects_pass_with_failing_correctness) ... ok
+test_rejects_unknown_top_level_and_metrics_fields (test_schema_and_gate.TestSchemaValidation.test_rejects_unknown_top_level_and_metrics_fields) ... ok
+test_sanitize_command_redacts_home_paths (test_schema_and_gate.TestSchemaValidation.test_sanitize_command_redacts_home_paths) ... ok
+test_strict_compatibility_with_updated_go_core_engine (test_schema_and_gate.TestSchemaValidation.test_strict_compatibility_with_updated_go_core_engine) ... ok
+test_unsupported_telemetry_uses_null_not_zero (test_schema_and_gate.TestSchemaValidation.test_unsupported_telemetry_uses_null_not_zero) ... ok
+test_valid_pass_report (test_schema_and_gate.TestSchemaValidation.test_valid_pass_report) ... ok
+test_cpu_benchmark_workloads_and_repeated_trials (test_workloads_and_metrics.TestWorkloadsAndMetrics.test_cpu_benchmark_workloads_and_repeated_trials) ... ok
+test_default_mlp_model_id_and_full_workload_identity (test_workloads_and_metrics.TestWorkloadsAndMetrics.test_default_mlp_model_id_and_full_workload_identity) ... ok
+test_deterministic_parameters_identical_across_calls (test_workloads_and_metrics.TestWorkloadsAndMetrics.test_deterministic_parameters_identical_across_calls) ... ok
+test_latency_summary_and_trial_aggregation (test_workloads_and_metrics.TestWorkloadsAndMetrics.test_latency_summary_and_trial_aggregation) ... ok
+test_numerical_correctness_checks (test_workloads_and_metrics.TestWorkloadsAndMetrics.test_numerical_correctness_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 16.980s
+
+OK
