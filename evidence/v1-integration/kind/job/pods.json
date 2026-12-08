@@ -1,0 +1,15 @@
+[
+  {
+    "phase": "Succeeded",
+    "startTime": "2026-12-08T09:42:49Z",
+    "scheduled": true,
+    "nodeSelector": {},
+    "containers": [
+      {
+        "imageID": "docker.io/library/import-2026-12-08@sha256:27aa3be7b88f0d8afb6acd9d9d29a9be56f4e16b2abeb603b74d6db3460a0929",
+        "exitCode": 0,
+        "reason": "Completed"
+      }
+    ]
+  }
+]

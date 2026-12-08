@@ -1,0 +1,82 @@
+ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	0.022s
+ok  	github.com/haythem-farjallah/inferqual/cmd/qualplan	0.002s
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	0.025s
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	0.002s
+ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	1.127s
+ok  	github.com/haythem-farjallah/inferqual/cmd/qualplan	1.013s
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.142s
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.012s
+test_completed_job_saves_final_k8s_job_status (test_integration.JobTests.test_completed_job_saves_final_k8s_job_status) ... ok
+test_failed_job_collects_diagnostics_and_deletes (test_integration.JobTests.test_failed_job_collects_diagnostics_and_deletes) ... ok
+test_invalid_report_stream (test_integration.JobTests.test_invalid_report_stream) ... ok
+test_profiles (test_integration.JobTests.test_profiles) ... ok
+test_timeout_collects_diagnostics_and_deletes (test_integration.JobTests.test_timeout_collects_diagnostics_and_deletes) ... ok
+test_git_plan_artifacts_include_both_rename_paths (test_integration.PlannerCLI.test_git_plan_artifacts_include_both_rename_paths) ... ok
+test_paths_and_reasons (test_integration.PlannerCLI.test_paths_and_reasons) ... ok
+test_rejects_invalid_input (test_integration.PlannerCLI.test_rejects_invalid_input) ... ok
+test_go_accepts_bound_raw_cpu_artifacts_but_blocks_other_missing_suites (test_release.ReleaseIntegration.test_go_accepts_bound_raw_cpu_artifacts_but_blocks_other_missing_suites) ... ok
+test_go_accepts_gpu_suite_with_job_json_as_log_not_k8s_job (test_release.ReleaseIntegration.test_go_accepts_gpu_suite_with_job_json_as_log_not_k8s_job) ... ok
+test_go_accepts_kubernetes_suite_with_final_k8s_job_and_bound_report (test_release.ReleaseIntegration.test_go_accepts_kubernetes_suite_with_final_k8s_job_and_bound_report) ... ok
+test_go_rejects_compare_without_require_correctness_and_tampered_artifact (test_release.ReleaseIntegration.test_go_rejects_compare_without_require_correctness_and_tampered_artifact) ... ok
+test_missing (test_release.ReleaseIntegration.test_missing) ... ok
+test_reject_pr_source (test_release.ReleaseIntegration.test_reject_pr_source) ... ok
+test_rejects_duplicate_json_keys_in_manifest (test_release.ReleaseIntegration.test_rejects_duplicate_json_keys_in_manifest) ... ok
+test_rejects_mismatched_candidate_git_commit_binding (test_release.ReleaseIntegration.test_rejects_mismatched_candidate_git_commit_binding) ... ok
+test_rejects_self_compared_baseline_same_revision (test_release.ReleaseIntegration.test_rejects_self_compared_baseline_same_revision) ... ok
+test_stale_bindings (test_release.ReleaseIntegration.test_stale_bindings) ... ok
+test_tpu_not_run_propagates_reason_and_blocks_release (test_release.ReleaseIntegration.test_tpu_not_run_propagates_reason_and_blocks_release) ... ok
+test_unavailable_and_failed (test_release.ReleaseIntegration.test_unavailable_and_failed) ... ok
+test_unsuccessful_job (test_release.ReleaseIntegration.test_unsuccessful_job) ... ok
+test_verified_same_attempt (test_release.ReleaseIntegration.test_verified_same_attempt) ... ok
+test_wrong_archive_digest (test_release.ReleaseIntegration.test_wrong_archive_digest) ... ok
+test_wrong_member_digest (test_release.ReleaseIntegration.test_wrong_member_digest) ... ok
+test_small_cpu_report (test_workload.WorkloadCLI.test_small_cpu_report) ... {"p50_ms": 0.136387, "p95_ms": 0.15025, "samples_per_second": 227092.6230380735}
+ok
+test_unavailable_xla_reports_not_run_without_cpu_fallback (test_workload.WorkloadCLI.test_unavailable_xla_reports_not_run_without_cpu_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 18.965s
+
+OK
+test_cuda_unavailable_returns_not_run_no_cpu_fallback (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_cuda_unavailable_returns_not_run_no_cpu_fallback) ... ok
+test_jax_cpu_only_is_rejected_as_not_tpu (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_jax_cpu_only_is_rejected_as_not_tpu) ... ok
+test_mocked_jax_tpu_execution_separates_compile_and_syncs (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_mocked_jax_tpu_execution_separates_compile_and_syncs) ... ok
+test_mocked_torch_xla_tpu_execution_separates_compile_and_syncs (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_mocked_torch_xla_tpu_execution_separates_compile_and_syncs) ... ok
+test_real_cuda_gpu_mlp_and_matmul_qualification (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_real_cuda_gpu_mlp_and_matmul_qualification) ... ok
+test_torch_xla_cpu_device_is_rejected_as_not_tpu (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_torch_xla_cpu_device_is_rejected_as_not_tpu) ... ok
+test_tpu_unavailable_returns_not_run_no_cpu_fallback (benchmarks.tests.test_accelerators.TestAcceleratorQualification.test_tpu_unavailable_returns_not_run_no_cpu_fallback) ... ok
+test_live_host_environment_discovery (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_live_host_environment_discovery) ... ok
+test_parse_linux_id_list (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_parse_linux_id_list) ... ok
+test_parse_meminfo_and_proc_status (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_parse_meminfo_and_proc_status) ... ok
+test_physical_two_node_numa_discovery (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_physical_two_node_numa_discovery) ... ok
+test_restricted_mems_allowed_blocks_multi_node (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_restricted_mems_allowed_blocks_multi_node) ... ok
+test_virtual_qemu_two_node_numa_classified_virtual (benchmarks.tests.test_discovery.TestDiscoveryParsersAndTopology.test_virtual_qemu_two_node_numa_classified_virtual) ... ok
+test_compute_vmstat_deltas (benchmarks.tests.test_numa_and_contention.TestNumaAndContention.test_compute_vmstat_deltas) ... ok
+test_parse_numa_maps_anon_pages (benchmarks.tests.test_numa_and_contention.TestNumaAndContention.test_parse_numa_maps_anon_pages) ... ok
+test_safe_contention_experiments_produce_valid_v1_reports (benchmarks.tests.test_numa_and_contention.TestNumaAndContention.test_safe_contention_experiments_produce_valid_v1_reports) ... ok
+test_single_node_numa_marks_not_run (benchmarks.tests.test_numa_and_contention.TestNumaAndContention.test_single_node_numa_marks_not_run) ... ok
+test_virtual_numa_experiment_labeled_virtual_only (benchmarks.tests.test_numa_and_contention.TestNumaAndContention.test_virtual_numa_experiment_labeled_virtual_only) ... ok
+test_colab_notebook_is_valid_ipynb (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_colab_notebook_is_valid_ipynb) ... ok
+test_fail_report_requires_reason (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_fail_report_requires_reason) ... ok
+test_not_run_cannot_carry_passing_metrics (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_not_run_cannot_carry_passing_metrics) ... ok
+test_not_run_report_valid_and_has_null_metrics (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_not_run_report_valid_and_has_null_metrics) ... ok
+test_python_reports_compatible_with_go_gate (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_python_reports_compatible_with_go_gate) ... ok
+test_rejects_checked_false_with_passed_true (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_rejects_checked_false_with_passed_true) ... ok
+test_rejects_non_finite_or_zero_metrics (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_rejects_non_finite_or_zero_metrics) ... ok
+test_rejects_p95_less_than_p50 (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_rejects_p95_less_than_p50) ... ok
+test_rejects_pass_with_failing_correctness (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_rejects_pass_with_failing_correctness) ... ok
+test_rejects_unknown_top_level_and_metrics_fields (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_rejects_unknown_top_level_and_metrics_fields) ... ok
+test_sanitize_command_redacts_home_paths (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_sanitize_command_redacts_home_paths) ... ok
+test_strict_compatibility_with_updated_go_core_engine (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_strict_compatibility_with_updated_go_core_engine) ... ok
+test_unsupported_telemetry_uses_null_not_zero (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_unsupported_telemetry_uses_null_not_zero) ... ok
+test_valid_pass_report (benchmarks.tests.test_schema_and_gate.TestSchemaValidation.test_valid_pass_report) ... ok
+test_cpu_benchmark_workloads_and_repeated_trials (benchmarks.tests.test_workloads_and_metrics.TestWorkloadsAndMetrics.test_cpu_benchmark_workloads_and_repeated_trials) ... ok
+test_default_mlp_model_id_and_full_workload_identity (benchmarks.tests.test_workloads_and_metrics.TestWorkloadsAndMetrics.test_default_mlp_model_id_and_full_workload_identity) ... ok
+test_deterministic_parameters_identical_across_calls (benchmarks.tests.test_workloads_and_metrics.TestWorkloadsAndMetrics.test_deterministic_parameters_identical_across_calls) ... ok
+test_latency_summary_and_trial_aggregation (benchmarks.tests.test_workloads_and_metrics.TestWorkloadsAndMetrics.test_latency_summary_and_trial_aggregation) ... ok
+test_numerical_correctness_checks (benchmarks.tests.test_workloads_and_metrics.TestWorkloadsAndMetrics.test_numerical_correctness_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 15.080s
+
+OK

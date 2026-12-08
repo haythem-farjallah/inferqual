@@ -9,16 +9,23 @@ InferQual verifies real TPU hardware explicitly before executing `--device xla` 
 
 ---
 
-## Option 1: Google Colab (Ready-to-Run Notebook — Recommended)
+## Option 1: Google Colab (Mobile-Ready Notebook with SHA-256 Pinned Source Archive — Recommended)
 
-Upload or open [`notebooks/inferqual_tpu_colab.ipynb`](../notebooks/inferqual_tpu_colab.ipynb) directly in [Google Colab](https://colab.research.google.com/):
+Because the repository is private, the ready-to-run notebook [`notebooks/inferqual_tpu_colab.ipynb`](../notebooks/inferqual_tpu_colab.ipynb) uses an immutable, SHA-256-verified source archive instead of embedding any GitHub credentials:
 
-1. Select **Runtime → Change runtime type → TPU** (e.g., v2-8, v5e-1, or v6e-1).
-2. Run all cells in order:
-   - Cell 2 performs a fail-fast TPU verification (refuses silent CPU fallback).
-   - Cell 3–4 clones `feat/accelerators` and runs `benchmarks.discovery`.
-   - Cell 5 executes 5-trial TPU qualification for `mlp` (FP32), `matmul` (`1024x1024` FP32 & BF16 + optional XProf trace), and `transformer` (`16x16x256` BF16) with `--execution-context colab`.
-   - Cell 6 validates every report against strict v1 schema rules and prints a summary table separating `compilation_ms` from `first_call_init_ms` and steady-state latency/TFLOPS.
+1. Build the deterministic archive locally from the pinned integrated commit (`6b5ce79627a15755302acc1535f2f92af7031307`):
+   ```sh
+   git archive --format=tar.gz --prefix=inferqual/ 6b5ce79627a15755302acc1535f2f92af7031307 -o inferqual-6b5ce796.tar.gz
+   sha256sum inferqual-6b5ce796.tar.gz
+   # Expected: bda6f28f31f76303a17ebda29ae1be0fe7a1b73eb86a45d6e8aaa69b9df2167c
+   ```
+2. Copy `inferqual-6b5ce796.tar.gz` and `notebooks/inferqual_tpu_colab.ipynb` to Google Drive (or your phone).
+3. Open `notebooks/inferqual_tpu_colab.ipynb` in [Google Colab](https://colab.research.google.com/) and select **Runtime → Change runtime type → TPU** (e.g., v2-8, v5e-1, or v6e-1).
+4. Tap **Run all** (set `USE_GOOGLE_DRIVE = True` in Cell 1 if reading from `MyDrive/inferqual-6b5ce796.tar.gz`, otherwise upload when prompted in Cell 3):
+   - Cell 2 performs a fail-fast TPU check (refuses silent CPU fallback).
+   - Cell 3 verifies the exact archive SHA-256 and extracts safely (rejecting path traversal and symlinks).
+   - Cell 4–5 runs discovery and 5-trial TPU benchmarks (`mlp` FP32, `matmul` `1024x1024` FP32 & BF16 + optional XProf trace, `transformer` `16x16x256` BF16) with `--execution-context colab`.
+   - Cell 6 validates every report against strict v1 schema rules and prints `compilation_ms`, `first_call_init_ms`, `p50_ms`, `p95_ms`, `tflops`, and CPU-reference numerical correctness.
    - Cell 7 runs `benchmarks/tests` and downloads `inferqual-colab-tpu-evidence.zip`.
 
 ### Manual Colab Cell Commands (Alternative)
