@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "workload": {
+    "model": "contract-example-mlp",
+    "batch": 32,
+    "width": 256,
+    "threads": 1,
+    "device": "cpu",
+    "runtime": "illustrative-runtime-1.0",
+    "hardware": "illustrative-cpu (not measured)",
+    "iterations": 200,
+    "warmup": 30
+  },
+  "provenance": {"git_commit": "1111111111111111111111111111111111111111", "git_dirty": false, "execution_context": "contract-example"},
+  "experiment": {"contract_example": "illustrative values for the evidence contract; not a measurement"},
+  "correctness": {"checked": true, "passed": true, "finite_outputs": true, "reason": "illustrative"},
+  "metrics": {"p50_ms": 1.0, "p95_ms": 1.2, "samples_per_second": 1000.0}
+}

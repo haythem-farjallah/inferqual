@@ -3,6 +3,10 @@
 package selection
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"path"
 	"sort"
@@ -12,9 +16,52 @@ import (
 // Full hardware suites are intentionally selected for unknown changes.
 var suites = []string{"unit", "cpu", "numa", "gpu", "tpu", "kubernetes"}
 
+// Suites returns every known suite name in plan order.
+func Suites() []string { return append([]string(nil), suites...) }
+
+// Plan is a qualification plan. The binding fields (schema_version, base_sha,
+// candidate_sha, plan_sha256) are set by qualplan; Select leaves them empty.
 type Plan struct {
-	Required []string            `json:"required"`
-	Reasons  map[string][]string `json:"reasons"`
+	SchemaVersion int                 `json:"schema_version,omitempty"`
+	BaseSHA       string              `json:"base_sha,omitempty"`
+	CandidateSHA  string              `json:"candidate_sha,omitempty"`
+	Required      []string            `json:"required"`
+	Reasons       map[string][]string `json:"reasons"`
+	PlanSHA256    string              `json:"plan_sha256,omitempty"`
+}
+
+// IsCommitSHA reports whether s is a full 40-character lowercase hex git SHA.
+func IsCommitSHA(s string) bool { return isHex(s, 40) }
+
+// IsSHA256 reports whether s is a 64-character lowercase hex digest.
+func IsSHA256(s string) bool { return isHex(s, 64) }
+
+func isHex(s string, n int) bool {
+	if len(s) != n {
+		return false
+	}
+	for _, c := range s {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// Digest returns the lowercase hex SHA-256 of the plan's canonical bytes: the
+// compact encoding/json serialization of the plan with plan_sha256 removed
+// (key order schema_version, base_sha, candidate_sha, required, reasons;
+// reasons keys sorted; no HTML escaping; no whitespace; no trailing newline).
+func (p Plan) Digest() (string, error) {
+	p.PlanSHA256 = ""
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(p); err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(bytes.TrimSuffix(buf.Bytes(), []byte("\n")))
+	return hex.EncodeToString(sum[:]), nil
 }
 
 // Select accepts normalized repository-relative paths. The caller must supply

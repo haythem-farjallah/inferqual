@@ -42,3 +42,68 @@ Phase 1 implements `cmd/qualplan` and `internal/selection/`. Input is nonempty N
 NUMA experimental protocol: discover actual node and CPU topology and allowed affinity; run only on a permitted host. On a real multi-NUMA-node machine, compare CPU-pinned local vs remote memory allocation with a fixed workload and independent repeated trials, verify placement via numastat or /proc/<pid>/numa_maps where supported, and report memory bandwidth and workload latency. For allocation fallback, separately observe node_vmstat_numa_hit/miss and counter deltas. Do not treat allocation misses as remote memory-access counts. QEMU/KVM virtual NUMA is appropriate for functionality testing, not proof of physical locality penalties. If fewer than two accessible nodes, mark the NUMA experiment NOT_RUN. Avoid global sysctl changes or host memory exhaustion. Record configuration, actual hardware and raw evidence.
 
 TPU backend decision: choose JAX or a supported TorchTPU/PyTorch backend only after confirming official compatibility with the actual environment. Do not assume an XLA device is a TPU; verify hardware/runtime platform. Preserve the existing benchmark interface or coordinate an explicit schema change. Start with correctness and synchronized matmul/inference on one real TPU, then consider collectives/profiling. For CPU, GPU and TPU keep distinct baselines. No cloud spending without approval.
+
+## Shared qualification contract v1 (stable)
+Approved by the owner on 2026-12-08 and frozen as v1 for CI/Kubernetes integration on feat/ci. Implemented by `internal/gate`, `internal/selection`, `cmd/inferqual` and `cmd/qualplan`. Illustrative, test-checked examples live in `examples/contract/` (they are contract examples, not benchmark evidence). Changing anything in this section is a contract change and needs owner approval.
+
+### General JSON rules
+All four documents (benchmark report, plan, evidence, gate diagnostic) are single UTF-8 JSON objects. Readers reject: malformed or truncated JSON, trailing data, `NaN`/`Infinity` literals (emit with `allow_nan=False` in Python), duplicate object keys anywhere, and unknown keys except where stated below. Commit SHAs are full 40-character lowercase hex; digests are 64-character lowercase hex SHA-256.
+
+### Benchmark report v1
+Required: `schema_version` (1), `workload` {`model`, `batch`, `width`, `threads`, `device`, `runtime`, `hardware`, `iterations`, `warmup`} and `metrics` {`p50_ms`, `p95_ms`, `samples_per_second`}. No other keys are allowed in `workload` or `metrics`. Strings must be non-empty; `batch`, `width`, `threads`, `warmup` >= 1; `iterations` >= 2; metrics finite and > 0; `p95_ms` >= `p50_ms`.
+Optional top-level keys (no others are allowed):
+- `status`: `PASS` | `FAIL` | `NOT_RUN` (documented extension; absent means `PASS`). `status_reason`: required, non-empty, when status is not `PASS`. A non-PASS report must still contain a `workload` object, but its values and `metrics` (may be `null`) are not validated, and it is never compared: a NOT_RUN candidate is invalid input (exit 2), a FAIL candidate fails (exit 1), a non-PASS baseline is invalid (exit 2).
+- `environment`, `provenance`, `experiment`: free-form objects for the compare gate. Release evidence additionally requires `provenance.git_commit` (full 40-hex SHA) and rejects `provenance.git_dirty: true` (see Evidence).
+- `correctness`: object; interpreted keys `checked` (bool), `passed` (bool or null), `finite_outputs` (bool), `reason` (string); other keys belong to the benchmark side and are ignored. `checked: false` means not evaluated. When `checked` is true or absent, `passed` must be a bool. `passed: false` or `finite_outputs: false` is a correctness failure: the candidate fails (exit 1) and a baseline is invalid (exit 2).
+
+Workload identity (pending confirmation with the Python benchmarks owner): comparability is decided by exactly the nine `workload` fields above. All must match between baseline and candidate except `runtime`, which may differ only with `-allow-change runtime`. `device` and `hardware` can never be allowed to change; device classes (`cpu`; `cuda*`/`gpu*`/`rocm*`/`hip*` = gpu; `tpu*` = tpu; `xla*` = xla, not assumed TPU) are never comparable with each other. Environment details (OS, kernel, driver, Python, topology) stay in `environment` and are not part of identity until agreed.
+
+### Compare gate (`inferqual -baseline B -candidate C`)
+Limits are percentages: `-max-p95-regression` (default 25, range 0–1000), `-max-throughput-regression` (default 20, range 0–100), `-max-p50-regression` (only gated when given, range 0–1000). A regression equal to its limit passes (1e-9 percentage-point tolerance for float rounding); strictly greater fails. Default stdout is unchanged from v0.1. `-require-correctness` makes a candidate without `checked: true`/`passed: true` correctness invalid (exit 2). `-report FILE` writes a gate diagnostic: `command`, `verdict` (PASS|FAIL|INVALID), `exit_code`, `qualifying`, `inputs`, `input_sha256` {baseline, candidate}, `workload` (candidate), `policy`, `errors`, `mismatches`, `allowed_changes`, `checks`, `failures`. `qualifying` is true only for a PASS under `-require-correctness`: a legacy compare PASS is a regression-gate result, not workload qualification.
+
+### Plan (`qualplan -base BASE_SHA -head CANDIDATE_SHA`)
+```json
+{"schema_version": 1, "base_sha": "<40 hex>", "candidate_sha": "<40 hex>",
+ "required": ["unit", "cpu"], "reasons": {"unit": ["path"], "cpu": ["path"]},
+ "plan_sha256": "<64 hex>"}
+```
+Suites are `unit`, `cpu`, `numa`, `gpu`, `tpu`, `kubernetes` (`selection.Suites()`). `required` is non-empty, duplicate-free and known; every required suite has reasons and no other suite does. `plan_sha256` is the SHA-256 of the canonical plan bytes: the compact Go `encoding/json` encoding of the plan without `plan_sha256`, keys in the order `schema_version, base_sha, candidate_sha, required, reasons`, `reasons` keys sorted, no HTML escaping, no whitespace, no trailing newline. Consumers should copy `plan_sha256` from the plan rather than recompute it; `inferqual release` recomputes and rejects a mismatch.
+
+### Evidence (written by CI)
+```json
+{"schema_version": 1, "base_sha": "<plan base_sha>", "candidate_sha": "<plan candidate_sha>",
+ "plan_sha256": "<plan plan_sha256>",
+ "suites": [
+   {"suite": "cpu", "status": "PASS", "artifacts": [
+      {"path": "artifacts/cpu/baseline.json", "sha256": "<64 hex>", "kind": "baseline_report"},
+      {"path": "artifacts/cpu/candidate.json", "sha256": "<64 hex>", "kind": "benchmark_report"},
+      {"path": "artifacts/cpu/gate.json", "sha256": "<64 hex>", "kind": "gate_diagnostic"}]},
+   {"suite": "gpu", "status": "UNAVAILABLE", "reason": "no CUDA device on the runner"}]}
+```
+- `status`: `PASS` | `FAIL` | `NOT_RUN` | `UNAVAILABLE` | `ERROR` (exact case). `reason` is required for every status except PASS. At most one record per suite; unknown suites are invalid.
+- `artifacts`: required (at least one) for PASS, optional otherwise. `sha256` is the SHA-256 of the file's exact bytes. Every listed artifact is hash-checked for every status. `kind`:
+  - `benchmark_report`: a v1 report measured at `candidate_sha`;
+  - `baseline_report`: the v1 report the gate compared against;
+  - `gate_diagnostic`: `inferqual -report` output of the compare gate;
+  - `go_test_json`: `go test -json` output (one JSON event per line);
+  - `k8s_job`: final `kubectl get job NAME -o json` (the object with `status`, not the submitted manifest);
+  - `log`: anything else; hash-checked only, never sufficient for a PASS.
+- Paths are relative, slash-separated, without `.`/`..` segments or a leading `/`, and resolve against the artifact root: the evidence file's directory, or `inferqual release -artifact-root DIR`. The root itself is resolved once; a symbolic link at any component below it, or a non-regular file, is rejected.
+- Run reports (`benchmark_report`, `baseline_report`) must be valid PASS reports with `correctness` `checked`, `passed` and `finite_outputs` all true, `provenance.git_commit` a full 40-hex SHA, and `provenance.git_dirty` not `true`. A `benchmark_report` must have `git_commit` == `candidate_sha`. A `baseline_report` must have `git_commit` != `candidate_sha`; it may be `base_sha` or an older reviewed baseline revision, because approved baselines are not necessarily re-measured at the merge base.
+- What a PASS needs, per suite (other artifacts may be added as `log`):
+  - `cpu`, `gpu`, `tpu`: exactly one `baseline_report`, one `benchmark_report` and one `gate_diagnostic`, and no `k8s_job`. The candidate's device class must match the suite (`tpu*` for tpu; `xla*` is not accepted). The baseline's nine workload fields must equal the candidate's, except `runtime` when the diagnostic's `allowed_changes` records it. The diagnostic must be a compare `PASS`, `exit_code` 0, `qualifying` true, with `input_sha256.baseline` / `.candidate` equal to the two report artifacts' sha256 and `workload` equal to the candidate's.
+  - `unit`: at least one `go_test_json`. Each must parse line by line, contain at least one test `pass` and one package-level `pass`, no `fail` or `build-fail` event, and end every started package with `pass` or `skip`.
+  - `kubernetes`: exactly one `k8s_job` (apiVersion `batch/v1`, kind `Job`, a `Complete=True` condition, no `Failed=True` condition, `status.succeeded` >= 1, `status.failed` 0) and exactly one `benchmark_report` produced by that Job.
+  - `numa`: exactly one `benchmark_report` from `benchmarks/numa/locality.py` with `experiment.numa.topology.accessible_nodes` holding at least 2 distinct nodes and `experiment.numa.comparison` having finite `local_bandwidth_gbps` > 0, `remote_bandwidth_gbps` > 0 and a finite `p50_latency_penalty_percent`. Fewer than 2 nodes must be reported as NOT_RUN, never PASS.
+
+### Release decision (`inferqual release -plan P -evidence E [-artifact-root DIR] [-report FILE]`)
+Precedence, first match wins:
+1. INVALID, exit 2: malformed/duplicate-key/unknown-key plan or evidence, plan digest mismatch, empty plan, unknown suite, duplicate record, missing reason, bad path or digest format, or stale evidence (`base_sha`, `candidate_sha` or `plan_sha256` differ from the plan).
+2. NOT_QUALIFIED, exit 1: any valid FAIL record (required or not). A FAIL whose listed artifacts do not verify is not a valid FAIL.
+3. INCOMPLETE, exit 2: a required suite is missing, NOT_RUN, UNAVAILABLE or ERROR, or any record's artifacts are missing, hash-mismatched, symlinked or fail the per-suite checks above.
+4. QUALIFIED, exit 0: every required suite has an accepted PASS. Records for suites not in the plan never count toward qualification. A plan alone never qualifies.
+
+### Pending items (not part of v1 yet)
+- Workload identity: the nine `workload` fields are the identity, pending confirmation with the Python benchmarks and CI owner. No new identity fields until agreed.
+- Commit binding of reports produced inside container images (Kubernetes/GPU/TPU Jobs) depends on the producer recording `provenance.git_commit`; reports with a null commit are rejected.
+- Artifact-root symlink checks are check-then-open (Go 1.22 has no `os.Root`); the final component is opened with `O_NOFOLLOW` on Unix. A concurrent writer able to swap directories inside the artifact root between check and open is out of scope; CI must give the release step a root that only it writes.

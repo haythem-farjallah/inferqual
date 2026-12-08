@@ -1,0 +1,62 @@
+date_utc: 2026-12-08T09:37:16Z
+HEAD: 8d305affa4bddc5eb17d82fb72d1af5b1663a21b (working tree staged for commit); binary built with go1.22.12
+
+### v0.1 examples: default output must be byte-identical
+$ inferqual --baseline examples/baseline.json --candidate examples/baseline.json
+exit=0
+diff vs examples/pass.json: identical
+$ inferqual --baseline examples/baseline.json --candidate examples/injected.json
+exit=1
+diff vs examples/fail.json: identical
+
+### release over examples/contract (cwd examples/contract)
+$ inferqual release -plan plan.json -evidence evidence-qualified.json
+release verdict: QUALIFIED (exit 0)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    yes       no        
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=0
+
+$ inferqual release -plan plan.json -evidence evidence-fail.json
+release verdict: NOT_QUALIFIED (exit 1)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    yes       no        
+gpu         yes       FAIL    no        yes       p95_ms regressed 100% (limit 25%)
+kubernetes  yes       PASS    yes       no        
+exit=1
+
+$ inferqual release -plan plan.json -evidence evidence-incomplete.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS       ACCEPTED  BLOCKING  REASON
+unit        yes       PASS         yes       no        
+cpu         yes       PASS         yes       no        
+gpu         yes       UNAVAILABLE  no        yes       no CUDA device on the runner
+kubernetes  yes       NOT_RUN      no        yes       cluster job not scheduled
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-hash-mismatch.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    no        yes       artifact artifacts/unit/go-test.json: sha256 mismatch: evidence=0000000000000000000000000000000000000000000000000000000000000000 file=13eac1f9652be22d962b2cedb34e064081c98622367c80f9e36f7f467ecdc59e
+cpu         yes       PASS    yes       no        
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-gate-without-correctness.json
+release verdict: INCOMPLETE (exit 2)
+SUITE       REQUIRED  STATUS  ACCEPTED  BLOCKING  REASON
+unit        yes       PASS    yes       no        
+cpu         yes       PASS    no        yes       gate_diagnostic artifacts/cpu/gate-without-correctness.json: comparison was not run with -require-correctness, so it does not qualify
+gpu         yes       PASS    yes       no        
+kubernetes  yes       PASS    yes       no        
+exit=2
+
+$ inferqual release -plan plan.json -evidence evidence-stale-sha.json
+stale evidence: does not belong to this plan: candidate_sha plan=2222222222222222222222222222222222222222 evidence=3333333333333333333333333333333333333333
+release verdict: INVALID (exit 2)
+exit=2
+

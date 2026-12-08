@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "base_sha": "1111111111111111111111111111111111111111",
+  "candidate_sha": "2222222222222222222222222222222222222222",
+  "required": [
+    "unit",
+    "cpu",
+    "gpu",
+    "kubernetes"
+  ],
+  "reasons": {
+    "cpu": [
+      "benchmarks/gpu/runner.py"
+    ],
+    "gpu": [
+      "benchmarks/gpu/runner.py"
+    ],
+    "kubernetes": [
+      "benchmarks/gpu/runner.py"
+    ],
+    "unit": [
+      "benchmarks/gpu/runner.py"
+    ]
+  },
+  "plan_sha256": "60b3e1fb45340ffc12af081213d57afed864544a4e0858dbb460354a989c2937"
+}
