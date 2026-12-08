@@ -1,0 +1,37 @@
+date_utc: 2026-12-08T09:37:04Z
+worktree: <repo> (paths redacted)
+branch: feat/core
+HEAD: 8d305affa4bddc5eb17d82fb72d1af5b1663a21b (results are for the working tree staged for commit on top of HEAD)
+go.mod go directive: go 1.22
+GOTOOLCHAIN=go1.22.12
+
+$ go version
+go version go1.22.12 linux/amd64
+exit=0
+
+$ <go1.22.12 GOROOT>/bin/gofmt -l .
+exit=0 (empty output means no unformatted files)
+
+$ go vet ./...
+exit=0
+
+$ go build ./...
+exit=0
+
+$ go test -count=1 -race ./...
+ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	1.118s
+ok  	github.com/haythem-farjallah/inferqual/cmd/qualplan	1.012s
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.131s
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.014s
+exit=0
+
+$ go test -count=1 -race -cover ./...
+ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	1.118s	coverage: 95.9% of statements
+ok  	github.com/haythem-farjallah/inferqual/cmd/qualplan	1.012s	coverage: 84.8% of statements
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.171s	coverage: 96.6% of statements
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.014s	coverage: 97.8% of statements
+exit=0
+
+$ env GOOS=windows go vet ./...
+exit=0
+

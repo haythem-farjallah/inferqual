@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "workload": {
+    "model": "contract-example-mlp",
+    "batch": 32,
+    "width": 256,
+    "threads": 1,
+    "device": "cuda",
+    "runtime": "illustrative-runtime-1.0",
+    "hardware": "illustrative-gpu (not measured)",
+    "iterations": 200,
+    "warmup": 30
+  },
+  "provenance": {"git_commit": "2222222222222222222222222222222222222222", "git_dirty": false, "execution_context": "contract-example"},
+  "experiment": {"contract_example": "illustrative values for the evidence contract; not a measurement"},
+  "correctness": {"checked": true, "passed": true, "finite_outputs": true, "reason": "illustrative"},
+  "metrics": {"p50_ms": 0.2, "p95_ms": 0.25, "samples_per_second": 5000.0}
+}

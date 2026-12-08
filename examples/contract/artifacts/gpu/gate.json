@@ -1,0 +1,51 @@
+{
+  "command": "compare",
+  "verdict": "PASS",
+  "exit_code": 0,
+  "qualifying": true,
+  "inputs": {
+    "baseline": "artifacts/gpu/baseline.json",
+    "candidate": "artifacts/gpu/candidate.json"
+  },
+  "input_sha256": {
+    "baseline": "ceb9c5c5c390560521b0521b672d7c938e8b2ede9c97210f69ecd907e0c26dab",
+    "candidate": "7901f80549aa049619b6b932511a0a8fe3eb8d1426cd9fd43291b7c773424a50"
+  },
+  "workload": {
+    "model": "contract-example-mlp",
+    "batch": 32,
+    "width": 256,
+    "threads": 1,
+    "device": "cuda",
+    "runtime": "illustrative-runtime-1.0",
+    "hardware": "illustrative-gpu (not measured)",
+    "iterations": 200,
+    "warmup": 30
+  },
+  "policy": {
+    "max_p50_regression_percent": null,
+    "max_p95_regression_percent": 25,
+    "max_throughput_regression_percent": 20,
+    "allow_changes": [],
+    "require_correctness": true,
+    "boundary_rule": "a regression equal to its limit passes; only strictly greater fails"
+  },
+  "checks": [
+    {
+      "metric": "p95_ms",
+      "baseline": 0.25,
+      "candidate": 0.25,
+      "regression_percent": 0,
+      "limit_percent": 25,
+      "passed": true
+    },
+    {
+      "metric": "samples_per_second",
+      "baseline": 5000,
+      "candidate": 5000,
+      "regression_percent": -0,
+      "limit_percent": 20,
+      "passed": true
+    }
+  ]
+}
