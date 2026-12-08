@@ -164,10 +164,17 @@ class ReleaseIntegration(unittest.TestCase):
             record = evidence.unpack(self.blob, self.sha, "cpu", self.root / "cpu")
         doc = {k: plan[k] for k in ("schema_version", "base_sha", "candidate_sha", "plan_sha256")}
         evidence.write(self.root / "evidence.json", dict(doc, suites=[record]))
-        result = subprocess.run([self.cli, "release", "-plan", self.plan_path, "-evidence",
-                                 self.root / "evidence.json", "-artifact-root", self.root,
-                                 "-report", self.root / "decision.json"],
-                                capture_output=True)
+        release = [self.cli, "release", "-plan", self.plan_path, "-evidence",
+                   self.root / "evidence.json", "-artifact-root", self.root,
+                   "-report", self.root / "decision.json"]
+        # Without the release owner's trusted baseline configuration, cpu cannot be accepted.
+        self.assertEqual(subprocess.run(release, capture_output=True).returncode, 2)
+        suites = json.loads((self.root / "decision.json").read_bytes())["suites"]
+        self.assertFalse(next(s for s in suites if s["suite"] == "cpu")["accepted"])
+        trusted = self.root / "trusted-baselines.json"
+        evidence.write(trusted, {"schema_version": 1, "baselines": {"cpu": [
+            a["sha256"] for a in record["artifacts"] if a["kind"] == "baseline_report"]}})
+        result = subprocess.run(release + ["-trusted-baselines", trusted], capture_output=True)
         self.assertEqual(result.returncode, 2)
         suites = json.loads((self.root / "decision.json").read_bytes())["suites"]
         self.assertTrue(next(s for s in suites if s["suite"] == "cpu")["accepted"])
@@ -327,8 +334,12 @@ class ReleaseIntegration(unittest.TestCase):
         self.assertEqual(job_art["kind"], "log")
         doc = {k: plan[k] for k in ("schema_version", "base_sha", "candidate_sha", "plan_sha256")}
         evidence.write(self.root / "evidence.json", dict(doc, suites=[record]))
+        trusted = self.root / "trusted-baselines.json"
+        evidence.write(trusted, {"schema_version": 1, "baselines": {"gpu": [
+            a["sha256"] for a in record["artifacts"] if a["kind"] == "baseline_report"]}})
         res = subprocess.run([self.cli, "release", "-plan", self.plan_path, "-evidence",
                               self.root / "evidence.json", "-artifact-root", self.root,
+                              "-trusted-baselines", trusted,
                               "-report", self.root / "decision-gpu.json"], capture_output=True)
         self.assertEqual(res.returncode, 2)  # other suites still missing
         gpu_outcome = next(s for s in json.loads((self.root / "decision-gpu.json").read_bytes())["suites"] if s["suite"] == "gpu")
