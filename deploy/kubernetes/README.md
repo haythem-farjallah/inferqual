@@ -38,7 +38,7 @@ Use a fresh output directory for each execution. Accelerator images must use a d
 
 A maintainer dispatches the whole release on the protected default branch. Every selected suite executes in the same workflow run attempt. A GitHub-hosted submitter uses kubectl against existing fixed-capacity GPU or TPU nodes. No persistent self-hosted GitHub runner is needed. Make the cluster API reachable from the approved submitter. Disable node auto-provisioning and scale-up for the qualification workload.
 
-Configure repository variable `QUAL_RELEASE_BASE` with the full SHA of the approved previous release, an ancestor of the candidate. Protect the default branch and workflow changes. Configure environments named `qualification-<suite>` for the selected suites. Restrict deployment branches to the protected default branch and require reviewers for hardware environments. Keep cluster credentials exclusively in their respective environments. Pre-create a dedicated namespace and bind the namespace Role to its submitter. Enforce admission rules for allowed image digests and service accounts, restricted pod security, quotas and network policy. Job creation indirectly grants pod creation.
+Configure repository variable `QUAL_RELEASE_BASE` with the full SHA of the approved previous release, an ancestor of the candidate, and repository variable `QUAL_TRUSTED_BASELINES_JSON` with the owner-approved baseline allowlist JSON (`{"schema_version": 1, "baselines": {"cpu": ["<sha256>"], ...}}`) passed to `inferqual release -trusted-baselines`. Without `QUAL_TRUSTED_BASELINES_JSON`, `inferqual release` fails closed and rejects workload suites (`cpu`, `gpu`, `tpu`). Protect the default branch and workflow changes. Configure environments named `qualification-<suite>` for the selected suites. Restrict deployment branches to the protected default branch and require reviewers for hardware environments. Keep cluster credentials exclusively in their respective environments. Pre-create a dedicated namespace and bind the namespace Role to its submitter. Enforce admission rules for allowed image digests and service accounts, restricted pod security, quotas and network policy. Job creation indirectly grants pod creation.
 
 | Environment setting | Value |
 | --- | --- |
@@ -66,6 +66,7 @@ The collector writes core schema v1 with `base_sha`, `candidate_sha`, `plan_sha2
 go build -o reports/inferqual ./cmd/inferqual
 reports/inferqual release -plan reports/release/plan.json \
   -evidence reports/release/evidence.json -artifact-root reports/release \
+  -trusted-baselines trusted-baselines.json \
   -report reports/release/rechecked.json
 ```
 
@@ -74,7 +75,7 @@ The release artifact contains raw reports and suite logs. Review metadata visibi
 ## Verification status and hardware limitations
 
 - **Local Kubernetes CPU smoke (`kind`)**: Verified end-to-end on a disposable `kind` cluster using the non-root, read-only root filesystem CPU image, `restricted` Pod Security Standard enforcement, namespace-scoped RBAC, server-side dry-run checks for GPU/TPU Job manifests, and strict `inferqual --require-correctness` validation.
-- **GitHub Actions remote execution**: `.github/workflows/qualification.yml` and `.github/workflows/accelerator.yml` are syntactically and contract-verified locally, but have **not** yet been executed on GitHub Actions; do not imply passing remote CI until an actual workflow run completes.
+- **GitHub Actions remote execution**: `.github/workflows/qualification.yml` has been verified on GitHub Actions PR #1 (including live `kind` Kubernetes CPU Job smoke). `.github/workflows/accelerator.yml` is contract-tested locally and requires manual `workflow_dispatch` on a protected `main` branch with configured environments and `QUAL_TRUSTED_BASELINES_JSON`; it has not yet been executed remotely.
 - **GPU and TPU Kubernetes scheduling**: Server-side dry-run validation confirms Job manifest schema compliance, but live GPU (`nvidia.com/gpu`) and TPU (`google.com/tpu`) pod scheduling requires an authorized cluster with matching device plugins, fixed accelerator node pools, digest-pinned accelerator images, and independently approved baselines. Unavailable hardware remains explicitly `NOT_RUN` / `UNAVAILABLE` and blocks `QUALIFIED` release verdicts.
 - **Manual Colab/Kaggle TPU runs vs CI**: Single-device TPU qualification via `notebooks/inferqual_tpu_colab.ipynb` or `scripts/run_tpu_colab_kaggle.sh` produces manual hardware evidence only and is not automated CI.
 - **Physical multi-NUMA qualification**: Hosted PR runners and single-node workstations have only one NUMA node; `numa` remains explicitly `NOT_RUN` until a dedicated bare-metal multi-NUMA producer is configured.

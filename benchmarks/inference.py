@@ -249,6 +249,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default="auto",
         help="TPU backend when --device xla or --device tpu is used.",
     )
+    parser.add_argument(
+        "--jax-matmul-precision",
+        choices=["auto", "default", "high", "highest"],
+        default="auto",
+        help="Explicit JAX matmul computation precision on TPU ('auto' uses 'highest' for fp32 and 'default' for bf16/fp16).",
+    )
     parser.add_argument("--xprof-trace-dir", type=Path, default=None, help="Optional directory to capture XProf trace on TPU.")
     parser.add_argument("--no-verify-correctness", action="store_true", help="Skip CPU reference diff (finite check still enforced).")
     parser.add_argument("--no-pcie-measure", action="store_true", help="Skip CUDA H2D/D2H transfer microbenchmark.")
@@ -316,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         report = run_tpu_benchmark(
             spec=spec,
             backend=args.tpu_backend,
+            jax_matmul_precision=args.jax_matmul_precision,
             iterations=args.iterations,
             warmup=args.warmup,
             trials=args.trials,

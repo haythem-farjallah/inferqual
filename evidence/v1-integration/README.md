@@ -3,7 +3,8 @@
 Captured on 2026-12-08 from a **clean committed checkout** (`git_commit: 6b5ce79627a15755302acc1535f2f92af7031307`, `git_dirty: false`) combining `feat/core` (`e8ae8567`), `feat/accelerators` (`4ef9f2b0`), and `feat/ci` (`c4d25585`).
 
 > **Scope note:** These artifacts are verified clean-commit local workstation measurements and a local `kind` Kubernetes CPU Job smoke run. They are distinct from:
-> - Exploratory dirty-tree development runs preserved in `evidence/accelerators/` and `examples/`.
+> - Real single-chip Cloud TPU v5e manual runs archived in `evidence/tpu-v5e/` (executed from pinned source archive `inferqual-6b5ce796.tar.gz`).
+> - Early exploratory Phase 1 runs preserved in `evidence/phase1/` and gate fixtures in `examples/`.
 > - Automated remote CI / approved multi-revision release qualification runs (`QUALIFIED` requires an approved independent baseline from a distinct commit revision and passing evidence for every required suite in the plan).
 
 ## Hardware & Runtime Environment

@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "status": "FAIL",
+  "workload": {
+    "model": "mlp-2layer-fp32-seed42-v1",
+    "batch": 32,
+    "width": 256,
+    "threads": 1,
+    "device": "tpu-jax",
+    "runtime": "jax-0.6.2/jaxlib-0.6.2",
+    "hardware": "TPU v5 lite",
+    "iterations": 200,
+    "warmup": 30
+  },
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.5.0-1013-gcp",
+    "architecture": "x86_64",
+    "python": "3.10.12",
+    "virtualization": {
+      "host_type": "virtual",
+      "is_virtualized": true,
+      "hypervisor": "kvm",
+      "detection_method": "systemd-detect-virt",
+      "hypervisor_cpu_flag": true
+    },
+    "cpu": {
+      "model_name": "AMD EPYC 7B13",
+      "vendor_id": "AuthenticAMD",
+      "logical_cpus": 24,
+      "physical_cores": 12,
+      "sockets": 1,
+      "threads_per_core": 2.0,
+      "online_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "allowed_cpu_count": 24,
+      "caches_cpu0": [
+        {
+          "level": 1,
+          "type": "Data",
+          "size": "32K"
+        },
+        {
+          "level": 1,
+          "type": "Instruction",
+          "size": "32K"
+        },
+        {
+          "level": 2,
+          "type": "Unified",
+          "size": "512K"
+        },
+        {
+          "level": 3,
+          "type": "Unified",
+          "size": "32768K"
+        }
+      ]
+    },
+    "memory": {
+      "total_mib": 48160.33,
+      "available_mib": 46445.8,
+      "free_mib": 43332.39
+    },
+    "numa": {
+      "node_count": 1,
+      "online_nodes": [
+        0
+      ],
+      "memory_nodes": [
+        0
+      ],
+      "mems_allowed": [
+        0
+      ],
+      "accessible_nodes": [
+        0
+      ],
+      "multi_node_accessible": false,
+      "classification": "single_node",
+      "host_type": "virtual",
+      "hypervisor": "kvm",
+      "tools": {
+        "numactl": null,
+        "numastat": null,
+        "taskset": "/usr/bin/taskset"
+      },
+      "nodes": [
+        {
+          "node_id": 0,
+          "cpus": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "cpu_count": 24,
+          "memory_mib": {
+            "total_mib": 48160.33,
+            "free_mib": 43332.39,
+            "used_mib": 4827.94
+          },
+          "distances": [
+            10
+          ],
+          "vmstat_numa": {
+            "numa_hit": 3733766,
+            "numa_miss": 0,
+            "numa_foreign": 0,
+            "numa_interleave": 1482,
+            "numa_local": 3733766,
+            "numa_other": 0
+          }
+        }
+      ]
+    },
+    "accelerators": {
+      "cuda": {
+        "available": false,
+        "device_count": 0,
+        "devices": [],
+        "cuda_runtime_version": null,
+        "cudnn_version": null,
+        "driver_version": null,
+        "nvidia_smi": {
+          "available": false,
+          "driver_version": null,
+          "gpus": [],
+          "reason": "nvidia-smi binary not found in PATH"
+        },
+        "reason": "PyTorch import failed: No module named 'torch'"
+      },
+      "tpu": {
+        "available": true,
+        "preferred_backend": "jax",
+        "available_backends": [
+          "jax"
+        ],
+        "jax": {
+          "installed": true,
+          "version": "0.6.2",
+          "jaxlib_version": "0.6.2",
+          "tpu_available": true,
+          "device_count": 1,
+          "process_count": 1,
+          "device_kind": "TPU v5 lite",
+          "devices": [
+            {
+              "id": 0,
+              "platform": "tpu",
+              "device_kind": "TPU v5 lite",
+              "process_index": 0,
+              "coords": [
+                0,
+                0,
+                0
+              ],
+              "core_on_chip": 0
+            }
+          ],
+          "reason": null
+        },
+        "torch_xla": {
+          "installed": false,
+          "version": null,
+          "tpu_available": false,
+          "devices": [],
+          "reason": "torch_xla not installed: No module named 'torch_xla'"
+        },
+        "reason": null
+      },
+      "dcgm": {
+        "supported": false,
+        "value": null,
+        "reason": "DCGM telemetry requires NVIDIA DCGM service and is not enabled in local mode"
+      }
+    },
+    "runtimes": {
+      "python": "3.10.12",
+      "torch": null,
+      "numpy": "2.2.6",
+      "jax": "0.6.2",
+      "jaxlib": "0.6.2",
+      "torch_xla": null,
+      "cuda_runtime": null,
+      "cudnn": null,
+      "nvidia_driver": null
+    }
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-08T15:35:09.949524Z",
+    "command": [
+      "benchmarks/inference.py",
+      "--device",
+      "xla",
+      "--tpu-backend",
+      "jax",
+      "--workload",
+      "mlp",
+      "--batch",
+      "32",
+      "--width",
+      "256",
+      "--dtype",
+      "fp32",
+      "--iterations",
+      "200",
+      "--warmup",
+      "30",
+      "--trials",
+      "5",
+      "--execution-context",
+      "cloud-tpu",
+      "--output",
+      "<redacted-home>/tpu-mlp-fp32.json"
+    ],
+    "git_commit": null,
+    "git_branch": null,
+    "git_dirty": null,
+    "execution_context": "cloud-tpu"
+  },
+  "experiment": {
+    "workload_identity": {
+      "kind": "mlp",
+      "model_id": "mlp-2layer-fp32-seed42-v1",
+      "dtype": "fp32",
+      "seed": 42,
+      "dimensions": {
+        "batch": 32,
+        "in_features": 256,
+        "hidden": 256,
+        "out_features": 256
+      },
+      "sequence_length": null,
+      "model_config": {
+        "layers": 2,
+        "activation": "relu",
+        "bias": true
+      },
+      "throughput_unit": "samples_per_second",
+      "flop_formula": "4 * batch * width^2 (2 GEMM layers, 2*M*N*K convention)"
+    },
+    "trials_requested": 5,
+    "requested_tpu_backend": "jax",
+    "device_index": 0,
+    "injected_delay_ms": 0.0,
+    "synthetic_delay": false,
+    "xprof_trace_enabled": false,
+    "scope_note": "Single-device software qualification only; does not validate physical firmware/BMC/tray health.",
+    "timing_synchronization": "jax.block_until_ready(y) on every timed step",
+    "startup_overhead": {
+      "compilation_ms": 73.858117,
+      "compilation_applicable": true,
+      "compilation_separated_from_init": true,
+      "compilation_note": "Explicit XLA AOT compilation via jax.jit(...).lower(...).compile().",
+      "first_call_init_ms": 5.101068,
+      "first_call_init_note": "First compiled invocation + jax.block_until_ready() synchronization.",
+      "warmup_iterations": 29,
+      "warmup_total_ms": 3.662639,
+      "measurement_method": "jax.jit AOT lower/compile + jax.block_until_ready + perf_counter_ns",
+      "units": "milliseconds",
+      "warmup_iterations_total": 30
+    },
+    "extended_metrics": {
+      "p50_ms": 0.12246,
+      "p95_ms": 0.13283,
+      "p99_ms": 0.14508,
+      "mean_ms": 0.12324377,
+      "samples_per_second": 259648.01303952324,
+      "units": {
+        "latency": "milliseconds",
+        "throughput": "samples_per_second",
+        "compute": "gflops"
+      },
+      "gflops": 68.06516873023278,
+      "tflops": 0.06806516873023279
+    },
+    "memory": {
+      "supported": true,
+      "bytes_in_use": 664576,
+      "peak_bytes_in_use": 697344,
+      "bytes_limit": 16909336064,
+      "raw": {
+        "num_allocs": 8,
+        "bytes_in_use": 664576,
+        "peak_bytes_in_use": 697344,
+        "largest_alloc_size": 262144,
+        "bytes_limit": 16909336064,
+        "bytes_reserved": 0,
+        "peak_bytes_reserved": 0,
+        "bytes_reservable_limit": 16909336064,
+        "largest_free_block_bytes": 16908638720
+      }
+    },
+    "accelerator": {
+      "backend": "tpu-jax",
+      "device_kind": "TPU v5 lite",
+      "device_count": 1,
+      "process_count": 1,
+      "selected_device": {
+        "index": 0,
+        "id": 0,
+        "platform": "tpu",
+        "coords": [
+          0,
+          0,
+          0
+        ]
+      },
+      "runtime_versions": {
+        "jax": "0.6.2",
+        "jaxlib": "0.6.2"
+      }
+    },
+    "trials_summary": {
+      "count": 1,
+      "aggregation": "single_trial",
+      "p50_ms": {
+        "median": 0.12246,
+        "mean": 0.12246,
+        "min": 0.12246,
+        "max": 0.12246,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "p95_ms": {
+        "median": 0.13283,
+        "mean": 0.13283,
+        "min": 0.13283,
+        "max": 0.13283,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "samples_per_second": {
+        "median": 259648.01303952324,
+        "mean": 259648.01303952324,
+        "min": 259648.01303952324,
+        "max": 259648.01303952324,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "compilation_ms": {
+        "median": 73.858117,
+        "mean": 73.858117,
+        "min": 73.858117,
+        "max": 73.858117,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "first_call_init_ms": {
+        "median": 5.101068,
+        "mean": 5.101068,
+        "min": 5.101068,
+        "max": 5.101068,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "warmup_total_ms": {
+        "median": 3.662639,
+        "mean": 3.662639,
+        "min": 3.662639,
+        "max": 3.662639,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      },
+      "gflops": {
+        "median": 68.06516873023278,
+        "mean": 68.06516873023278,
+        "min": 68.06516873023278,
+        "max": 68.06516873023278,
+        "stdev": 0.0,
+        "iqr": 0.0,
+        "cv_percent": 0.0
+      }
+    },
+    "trials": [
+      {
+        "trial_index": 0,
+        "metrics": {
+          "p50_ms": 0.12246,
+          "p95_ms": 0.13283,
+          "p99_ms": 0.14508,
+          "mean_ms": 0.12324377,
+          "min_ms": 0.11612,
+          "max_ms": 0.21523,
+          "stdev_ms": 0.00831513318150895,
+          "iqr_ms": 0.005610000000000004,
+          "cv_percent": 6.746899402305651,
+          "samples_per_second": 259648.01303952324,
+          "iterations_per_second": 8114.000407485101,
+          "total_measured_ms": 24.648753999999997,
+          "measured_iterations": 200,
+          "flops_per_iteration": 8388608.0,
+          "gflops": 68.06516873023278,
+          "tflops": 0.06806516873023279
+        },
+        "startup_overhead": {
+          "compilation_ms": 73.858117,
+          "compilation_applicable": true,
+          "compilation_separated_from_init": true,
+          "compilation_note": "Explicit XLA AOT compilation via jax.jit(...).lower(...).compile().",
+          "first_call_init_ms": 5.101068,
+          "first_call_init_note": "First compiled invocation + jax.block_until_ready() synchronization.",
+          "warmup_iterations": 29,
+          "warmup_total_ms": 3.662639,
+          "measurement_method": "jax.jit AOT lower/compile + jax.block_until_ready + perf_counter_ns",
+          "units": "milliseconds"
+        },
+        "correctness_passed": false
+      }
+    ]
+  },
+  "correctness": {
+    "checked": true,
+    "passed": false,
+    "finite_outputs": true,
+    "reason": "numerical mismatch exceeds tolerance (max_abs=0.00318053, atol=0.0001, rtol=0.0001)",
+    "shape_match": true,
+    "output_shape": [
+      32,
+      256
+    ],
+    "reference_device": "cpu-fp32",
+    "dtype": "fp32",
+    "atol": 0.0001,
+    "rtol": 0.0001,
+    "max_abs_error": 0.0031805336475372314,
+    "mean_abs_error": 0.0006056969868950546,
+    "max_rel_error": 479.6998596191406,
+    "rmse": 0.0007591655594296753,
+    "reference_sha256_prefix": "290e0e7181607411",
+    "candidate_sha256_prefix": "2443613a2f80cb44"
+  },
+  "metrics": null,
+  "status_reason": "numerical mismatch exceeds tolerance (max_abs=0.00318053, atol=0.0001, rtol=0.0001)"
+}

@@ -6,7 +6,7 @@ set -euo pipefail
 # NUMA locality check (NOT_RUN if <2 nodes), CPU contention A/B, and Go gate validation.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="${1:-${REPO_ROOT}/evidence/accelerators}"
+OUT_DIR="${1:-${REPO_ROOT}/reports/qualification}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 TRIALS="${TRIALS:-5}"
 

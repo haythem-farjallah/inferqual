@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import importlib
 import math
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,78 @@ from benchmarks.workloads import (
 )
 
 
+VALID_JAX_MATMUL_PRECISIONS = ("default", "high", "highest")
+_JAX_PRECISION_ALIASES: dict[str, str] = {
+    "default": "default",
+    "bfloat16": "default",
+    "fastest": "default",
+    "high": "high",
+    "tensorfloat32": "high",
+    "highest": "highest",
+    "float32": "highest",
+}
+
+
+def resolve_jax_matmul_precision(
+    dtype: str,
+    requested: str = "auto",
+    env_override: str | None = None,
+    spec_precision: str | None = None,
+) -> dict[str, Any]:
+    """Resolve explicit JAX matmul computation precision for TPU execution.
+
+    On Cloud TPU, JAX defaults FP32 matmuls to BF16-like MXU accumulation unless
+    precision is explicitly controlled. When requested='auto' and no environment
+    override is set, InferQual defaults FP32 workloads to 'highest' (full FP32
+    emulation on MXU) and reduced-precision dtypes (bf16/fp16) to 'default'.
+    """
+    env_raw = env_override.strip() if isinstance(env_override, str) and env_override.strip() else None
+
+    if requested != "auto":
+        req_norm = _JAX_PRECISION_ALIASES.get(requested.strip().lower())
+        if req_norm is None:
+            raise ValueError(
+                f"Unsupported JAX matmul precision: {requested!r} (expected one of auto, default, high, highest)"
+            )
+        effective = req_norm
+        source = "explicit_argument"
+    elif env_raw is not None:
+        env_norm = _JAX_PRECISION_ALIASES.get(env_raw.lower())
+        if env_norm is None:
+            raise ValueError(f"Unsupported JAX_DEFAULT_MATMUL_PRECISION environment value: {env_raw!r}")
+        effective = env_norm
+        source = "env_JAX_DEFAULT_MATMUL_PRECISION"
+    elif spec_precision is not None:
+        spec_norm = _JAX_PRECISION_ALIASES.get(spec_precision.strip().lower())
+        if spec_norm is None:
+            raise ValueError(f"Unsupported workload matmul_precision: {spec_precision!r}")
+        effective = spec_norm
+        source = "workload_spec"
+    elif dtype == "fp32":
+        effective = "highest"
+        source = "auto_fp32_guard"
+    else:
+        effective = "default"
+        source = "auto_reduced_dtype"
+
+    return {
+        "effective": effective,
+        "requested": requested,
+        "source": source,
+        "env_JAX_DEFAULT_MATMUL_PRECISION": env_raw,
+    }
+
+
+def _jax_lax_precision(jax: Any, effective: str) -> Any:
+    lax = getattr(jax, "lax", None)
+    prec_enum = getattr(lax, "Precision", None)
+    if prec_enum is not None:
+        val = getattr(prec_enum, effective.upper(), None)
+        if val is not None:
+            return val
+    return effective
+
+
 def _jax_dtype_from_name(jnp: Any, dtype_name: str) -> Any:
     mapping = {
         "fp32": jnp.float32,
@@ -52,20 +125,20 @@ def _jax_dtype_from_name(jnp: Any, dtype_name: str) -> Any:
     return mapping[dtype_name]
 
 
-def _build_jax_forward(jax: Any, jnp: Any, spec: WorkloadSpec) -> Any:
+def _build_jax_forward(jax: Any, jnp: Any, spec: WorkloadSpec, precision: Any) -> Any:
     if spec.kind == "mlp":
 
         def fn(params: dict[str, Any]) -> Any:
-            h = jnp.matmul(params["x"], params["w1"].T) + params["b1"]
+            h = jnp.matmul(params["x"], params["w1"].T, precision=precision) + params["b1"]
             h = jax.nn.relu(h)
-            return jnp.matmul(h, params["w2"].T) + params["b2"]
+            return jnp.matmul(h, params["w2"].T, precision=precision) + params["b2"]
 
         return fn
 
     if spec.kind == "matmul":
 
         def fn(params: dict[str, Any]) -> Any:
-            return jnp.matmul(params["a"], params["b"])
+            return jnp.matmul(params["a"], params["b"], precision=precision)
 
         return fn
 
@@ -77,15 +150,34 @@ def _build_jax_forward(jax: Any, jnp: Any, spec: WorkloadSpec) -> Any:
         def fn(params: dict[str, Any]) -> Any:
             x = params["x"]
             bsz, seq_len, width = x.shape
-            q = jnp.matmul(x, params["wq"]).reshape(bsz, seq_len, nhead, head_dim).transpose(0, 2, 1, 3)
-            k = jnp.matmul(x, params["wk"]).reshape(bsz, seq_len, nhead, head_dim).transpose(0, 2, 1, 3)
-            v = jnp.matmul(x, params["wv"]).reshape(bsz, seq_len, nhead, head_dim).transpose(0, 2, 1, 3)
-            scores = jnp.matmul(q, k.transpose(0, 1, 3, 2)) * scale
+            q = (
+                jnp.matmul(x, params["wq"], precision=precision)
+                .reshape(bsz, seq_len, nhead, head_dim)
+                .transpose(0, 2, 1, 3)
+            )
+            k = (
+                jnp.matmul(x, params["wk"], precision=precision)
+                .reshape(bsz, seq_len, nhead, head_dim)
+                .transpose(0, 2, 1, 3)
+            )
+            v = (
+                jnp.matmul(x, params["wv"], precision=precision)
+                .reshape(bsz, seq_len, nhead, head_dim)
+                .transpose(0, 2, 1, 3)
+            )
+            scores = jnp.matmul(q, k.transpose(0, 1, 3, 2), precision=precision) * scale
             attn = jax.nn.softmax(scores, axis=-1)
-            ctx = jnp.matmul(attn, v).transpose(0, 2, 1, 3).reshape(bsz, seq_len, width)
-            h = x + jnp.matmul(ctx, params["wo"])
-            ff = jax.nn.gelu(jnp.matmul(h, params["w_ff1"]) + params["b_ff1"], approximate=False)
-            return h + jnp.matmul(ff, params["w_ff2"]) + params["b_ff2"]
+            ctx = (
+                jnp.matmul(attn, v, precision=precision)
+                .transpose(0, 2, 1, 3)
+                .reshape(bsz, seq_len, width)
+            )
+            h = x + jnp.matmul(ctx, params["wo"], precision=precision)
+            ff = jax.nn.gelu(
+                jnp.matmul(h, params["w_ff1"], precision=precision) + params["b_ff1"],
+                approximate=False,
+            )
+            return h + jnp.matmul(ff, params["w_ff2"], precision=precision) + params["b_ff2"]
 
         return fn
 
@@ -97,6 +189,7 @@ def _run_jax_tpu_trials(
     jax: Any,
     jnp: Any,
     spec: WorkloadSpec,
+    matmul_precision: str,
     params_np: dict[str, np.ndarray],
     ref_output: np.ndarray | None,
     tpu_device: Any,
@@ -108,7 +201,8 @@ def _run_jax_tpu_trials(
     xprof_trace_dir: Path | None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any], bool]:
     j_dtype = _jax_dtype_from_name(jnp, spec.dtype)
-    forward_fn = _build_jax_forward(jax, jnp, spec)
+    precision_arg = _jax_lax_precision(jax, matmul_precision)
+    forward_fn = _build_jax_forward(jax, jnp, spec, precision_arg)
 
     trial_records: list[dict[str, Any]] = []
     overall_correctness: dict[str, Any] = {
@@ -384,6 +478,7 @@ def run_tpu_benchmark(
     *,
     spec: WorkloadSpec,
     backend: str = "auto",
+    jax_matmul_precision: str = "auto",
     iterations: int = 200,
     warmup: int = 30,
     trials: int = 1,
@@ -397,7 +492,7 @@ def run_tpu_benchmark(
 ) -> dict[str, Any]:
     """Run real TPU qualification via JAX or PyTorch/XLA; NEVER silently fall back to CPU."""
     env = environment if environment is not None else discover_environment()
-    prov = provenance if provenance is not None else build_provenance()
+    prov = dict(provenance) if provenance is not None else build_provenance()
     tpu_info = env.get("accelerators", {}).get("tpu") or discover_tpu()
 
     base_workload = {
@@ -415,6 +510,7 @@ def run_tpu_benchmark(
         "workload_identity": spec.identity_metadata,
         "trials_requested": trials,
         "requested_tpu_backend": backend,
+        "requested_jax_matmul_precision": jax_matmul_precision,
         "device_index": device_index,
         "injected_delay_ms": inject_delay_ms,
         "synthetic_delay": inject_delay_ms > 0,
@@ -428,6 +524,16 @@ def run_tpu_benchmark(
             workload=base_workload,
             environment=env,
             reason=f"Unsupported TPU backend selection: {backend!r}",
+            provenance=prov,
+            experiment=experiment_meta,
+        )
+
+    if jax_matmul_precision not in ("auto", *VALID_JAX_MATMUL_PRECISIONS):
+        experiment_meta["accelerator"] = {"backend": f"tpu-{backend}", "discovery": tpu_info}
+        return build_not_run_report(
+            workload=base_workload,
+            environment=env,
+            reason=f"Unsupported JAX matmul precision: {jax_matmul_precision!r}",
             provenance=prov,
             experiment=experiment_meta,
         )
@@ -453,6 +559,38 @@ def run_tpu_benchmark(
     ref_output = compute_cpu_reference_numpy(spec, params_np) if verify_correctness else None
 
     if chosen == "jax":
+        try:
+            prec_info = resolve_jax_matmul_precision(
+                spec.dtype,
+                requested=jax_matmul_precision,
+                env_override=os.environ.get("JAX_DEFAULT_MATMUL_PRECISION"),
+                spec_precision=spec.matmul_precision,
+            )
+        except ValueError as exc:
+            experiment_meta["accelerator"] = {"backend": "tpu-jax", "discovery": tpu_info}
+            return build_not_run_report(
+                workload=base_workload,
+                environment=env,
+                reason=str(exc),
+                provenance=prov,
+                experiment=experiment_meta,
+            )
+
+        effective_spec = WorkloadSpec(
+            kind=spec.kind,
+            batch=spec.batch,
+            width=spec.width,
+            dtype=spec.dtype,
+            seed=spec.seed,
+            seq_len=spec.seq_len,
+            matmul_precision=prec_info["effective"],
+        )
+        base_workload["model"] = effective_spec.model_id
+        experiment_meta["workload_identity"] = effective_spec.identity_metadata
+        prov["jax_matmul_precision"] = prec_info["effective"]
+        prov["jax_matmul_precision_source"] = prec_info["source"]
+        prov["jax_default_matmul_precision_env"] = prec_info["env_JAX_DEFAULT_MATMUL_PRECISION"]
+
         jax = importlib.import_module("jax")
         jnp = importlib.import_module("jax.numpy")
         tpu_devices = [d for d in jax.devices("tpu") if str(getattr(d, "platform", "")).lower() == "tpu"]
@@ -478,7 +616,8 @@ def run_tpu_benchmark(
         trial_records, corr, mem_tel, outputs_ok = _run_jax_tpu_trials(
             jax=jax,
             jnp=jnp,
-            spec=spec,
+            spec=effective_spec,
+            matmul_precision=prec_info["effective"],
             params_np=params_np,
             ref_output=ref_output,
             tpu_device=tpu_device,
@@ -494,6 +633,7 @@ def run_tpu_benchmark(
             "device_kind": device_kind,
             "device_count": len(tpu_devices),
             "process_count": jax_meta.get("process_count", 1),
+            "computation_precision": prec_info,
             "selected_device": {
                 "index": device_index,
                 "id": getattr(tpu_device, "id", None),

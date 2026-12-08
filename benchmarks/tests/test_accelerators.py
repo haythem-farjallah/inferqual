@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
 import types
 import unittest
 from unittest import mock
@@ -11,8 +14,8 @@ import torch
 
 from benchmarks.discovery import _probe_jax_tpu, _probe_torch_xla_tpu
 from benchmarks.gpu.cuda_runner import run_cuda_benchmark
-from benchmarks.schema import STATUS_NOT_RUN, STATUS_PASS, validate_v1_report
-from benchmarks.tpu.xla_runner import run_tpu_benchmark
+from benchmarks.schema import STATUS_FAIL, STATUS_NOT_RUN, STATUS_PASS, validate_v1_report
+from benchmarks.tpu.xla_runner import resolve_jax_matmul_precision, run_tpu_benchmark
 from benchmarks.workloads import WorkloadSpec
 
 
@@ -29,6 +32,12 @@ class _FakeJaxDevice:
         return {"bytes_in_use": 1024, "peak_bytes_in_use": 2048, "bytes_limit": 16 * 1024**3}
 
 
+class _FakeJaxPrecision:
+    DEFAULT = "JAX_LAX_PRECISION_DEFAULT"
+    HIGH = "JAX_LAX_PRECISION_HIGH"
+    HIGHEST = "JAX_LAX_PRECISION_HIGHEST"
+
+
 class _FakeJaxModule:
     __version__ = "0.4.35-mock"
 
@@ -36,6 +45,7 @@ class _FakeJaxModule:
         self._devices = devices_by_backend
         self.block_calls = 0
         self.lower_calls = 0
+        self.lax = types.SimpleNamespace(Precision=_FakeJaxPrecision)
         self.nn = types.SimpleNamespace(
             relu=lambda x: np.maximum(x, 0.0),
             softmax=lambda x, axis=-1: np.exp(x - np.max(x, axis=axis, keepdims=True))
@@ -181,12 +191,18 @@ class TestAcceleratorQualification(unittest.TestCase):
     def test_mocked_jax_tpu_execution_separates_compile_and_syncs(self) -> None:
         fake_tpu_dev = _FakeJaxDevice(platform="tpu", device_kind="TPU v5e", dev_id=0)
         fake_jax = _FakeJaxModule(devices_by_backend={"tpu": [fake_tpu_dev]})
+        seen_precisions: list[object] = []
+
+        def fake_matmul(a, b, precision=None):
+            seen_precisions.append(precision)
+            return np.matmul(a, b)
+
         fake_jnp = types.SimpleNamespace(
             float32=np.float32,
             float16=np.float16,
             bfloat16=np.float32,
             asarray=lambda x, dtype=None: np.asarray(x, dtype=dtype),
-            matmul=np.matmul,
+            matmul=fake_matmul,
         )
         fake_env = {
             "os": "Linux",
@@ -220,7 +236,11 @@ class TestAcceleratorQualification(unittest.TestCase):
             raise ImportError(name)
 
         spec = WorkloadSpec(kind="mlp", batch=8, width=32, dtype="fp32", seed=42)
-        with mock.patch("benchmarks.tpu.xla_runner.importlib.import_module", side_effect=fake_import):
+        clean_env = {k: v for k, v in os.environ.items() if k != "JAX_DEFAULT_MATMUL_PRECISION"}
+        with (
+            mock.patch.dict(os.environ, clean_env, clear=True),
+            mock.patch("benchmarks.tpu.xla_runner.importlib.import_module", side_effect=fake_import),
+        ):
             report = run_tpu_benchmark(
                 spec=spec,
                 backend="jax",
@@ -234,6 +254,13 @@ class TestAcceleratorQualification(unittest.TestCase):
         self.assertEqual(validate_v1_report(report), [])
         self.assertEqual(report["workload"]["device"], "tpu-jax")
         self.assertEqual(report["workload"]["hardware"], "TPU v5e")
+        self.assertEqual(report["workload"]["model"], "mlp-2layer-fp32-mp_highest-seed42-v1")
+        self.assertEqual(report["provenance"]["jax_matmul_precision"], "highest")
+        self.assertEqual(report["provenance"]["jax_matmul_precision_source"], "auto_fp32_guard")
+        self.assertEqual(report["experiment"]["workload_identity"]["computation_precision"], "highest")
+        self.assertEqual(report["experiment"]["accelerator"]["computation_precision"]["effective"], "highest")
+        self.assertTrue(seen_precisions)
+        self.assertTrue(all(p == _FakeJaxPrecision.HIGHEST for p in seen_precisions))
         self.assertTrue(report["correctness"]["passed"])
         self.assertTrue(report["correctness"]["finite_outputs"])
         self.assertEqual(fake_jax.lower_calls, 2)
@@ -245,6 +272,215 @@ class TestAcceleratorQualification(unittest.TestCase):
         self.assertIsNotNone(so["compilation_ms"])
         self.assertIsNotNone(so["first_call_init_ms"])
         self.assertTrue(report["experiment"]["memory"]["supported"])
+
+    def test_jax_matmul_precision_resolution_and_explicit_propagation(self) -> None:
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "auto", None)["effective"], "highest")
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "auto", None)["source"], "auto_fp32_guard")
+        self.assertEqual(resolve_jax_matmul_precision("bf16", "auto", None)["effective"], "default")
+        self.assertEqual(resolve_jax_matmul_precision("bf16", "auto", None)["source"], "auto_reduced_dtype")
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "auto", "default")["effective"], "default")
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "auto", "float32")["effective"], "highest")
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "default", "highest")["effective"], "default")
+        self.assertEqual(resolve_jax_matmul_precision("fp32", "default", "highest")["source"], "explicit_argument")
+        with self.assertRaises(ValueError):
+            resolve_jax_matmul_precision("fp32", "bogus", None)
+
+        fake_tpu_dev = _FakeJaxDevice(platform="tpu", device_kind="TPU v5 lite", dev_id=0)
+        fake_jax = _FakeJaxModule(devices_by_backend={"tpu": [fake_tpu_dev]})
+        seen_precisions: list[object] = []
+
+        def fake_matmul(a, b, precision=None):
+            seen_precisions.append(precision)
+            return np.matmul(a, b)
+
+        fake_jnp = types.SimpleNamespace(
+            float32=np.float32,
+            float16=np.float16,
+            bfloat16=np.float32,
+            asarray=lambda x, dtype=None: np.asarray(x, dtype=dtype),
+            matmul=fake_matmul,
+        )
+        fake_env = {
+            "os": "Linux",
+            "kernel": "6.5",
+            "architecture": "x86_64",
+            "python": "3.10",
+            "runtimes": {"jax": "0.6.2", "jaxlib": "0.6.2"},
+            "accelerators": {
+                "tpu": {
+                    "available": True,
+                    "preferred_backend": "jax",
+                    "available_backends": ["jax"],
+                    "jax": {
+                        "installed": True,
+                        "version": "0.6.2",
+                        "jaxlib_version": "0.6.2",
+                        "tpu_available": True,
+                        "device_count": 1,
+                        "process_count": 1,
+                        "device_kind": "TPU v5 lite",
+                    },
+                }
+            },
+        }
+
+        def fake_import(name: str):
+            if name == "jax":
+                return fake_jax
+            if name == "jax.numpy":
+                return fake_jnp
+            raise ImportError(name)
+
+        clean_env = {k: v for k, v in os.environ.items() if k != "JAX_DEFAULT_MATMUL_PRECISION"}
+        with (
+            mock.patch.dict(os.environ, clean_env, clear=True),
+            mock.patch("benchmarks.tpu.xla_runner.importlib.import_module", side_effect=fake_import),
+        ):
+            r_bf16 = run_tpu_benchmark(
+                spec=WorkloadSpec(kind="matmul", batch=16, width=32, dtype="bf16", seed=42),
+                backend="jax",
+                jax_matmul_precision="auto",
+                iterations=5,
+                warmup=2,
+                trials=1,
+                environment=fake_env,
+            )
+            r_fp32_def = run_tpu_benchmark(
+                spec=WorkloadSpec(kind="mlp", batch=8, width=32, dtype="fp32", seed=42),
+                backend="jax",
+                jax_matmul_precision="default",
+                iterations=5,
+                warmup=2,
+                trials=1,
+                environment=fake_env,
+            )
+
+        self.assertEqual(r_bf16["status"], STATUS_PASS)
+        self.assertEqual(r_bf16["workload"]["model"], "matmul-gemm-m16xk32xn32-bf16-mp_default-seed42-v1")
+        self.assertEqual(r_bf16["provenance"]["jax_matmul_precision"], "default")
+        self.assertEqual(r_fp32_def["status"], STATUS_PASS)
+        self.assertEqual(r_fp32_def["workload"]["model"], "mlp-2layer-fp32-mp_default-seed42-v1")
+        self.assertEqual(r_fp32_def["provenance"]["jax_matmul_precision"], "default")
+        self.assertTrue(all(p == _FakeJaxPrecision.DEFAULT for p in seen_precisions))
+
+    def test_mocked_jax_tpu_fp32_downcast_failure_reports_fail_and_null_metrics(self) -> None:
+        """Regression test modeling TPU MXU default BF16 downcast causing FP32 correctness failure."""
+        fake_tpu_dev = _FakeJaxDevice(platform="tpu", device_kind="TPU v5 lite", dev_id=0)
+        fake_jax = _FakeJaxModule(devices_by_backend={"tpu": [fake_tpu_dev]})
+
+        def downcast_matmul(a, b, precision=None):
+            out = np.matmul(a, b)
+            if precision == _FakeJaxPrecision.DEFAULT:
+                # Simulate BF16-scale truncation error (~3.2e-3 > fp32 atol=1e-4)
+                return out + np.float32(3.2e-3)
+            return out
+
+        fake_jnp = types.SimpleNamespace(
+            float32=np.float32,
+            float16=np.float16,
+            bfloat16=np.float32,
+            asarray=lambda x, dtype=None: np.asarray(x, dtype=dtype),
+            matmul=downcast_matmul,
+        )
+        fake_env = {
+            "os": "Linux",
+            "kernel": "6.5",
+            "architecture": "x86_64",
+            "python": "3.10",
+            "runtimes": {"jax": "0.6.2", "jaxlib": "0.6.2"},
+            "accelerators": {
+                "tpu": {
+                    "available": True,
+                    "preferred_backend": "jax",
+                    "available_backends": ["jax"],
+                    "jax": {
+                        "installed": True,
+                        "version": "0.6.2",
+                        "jaxlib_version": "0.6.2",
+                        "tpu_available": True,
+                        "device_count": 1,
+                        "process_count": 1,
+                        "device_kind": "TPU v5 lite",
+                    },
+                }
+            },
+        }
+
+        def fake_import(name: str):
+            if name == "jax":
+                return fake_jax
+            if name == "jax.numpy":
+                return fake_jnp
+            raise ImportError(name)
+
+        spec = WorkloadSpec(kind="mlp", batch=8, width=32, dtype="fp32", seed=42)
+        with mock.patch("benchmarks.tpu.xla_runner.importlib.import_module", side_effect=fake_import):
+            fail_rep = run_tpu_benchmark(
+                spec=spec,
+                backend="jax",
+                jax_matmul_precision="default",
+                iterations=5,
+                warmup=2,
+                trials=2,
+                environment=fake_env,
+            )
+            pass_rep = run_tpu_benchmark(
+                spec=spec,
+                backend="jax",
+                jax_matmul_precision="highest",
+                iterations=5,
+                warmup=2,
+                trials=2,
+                environment=fake_env,
+            )
+
+        self.assertEqual(fail_rep["status"], STATUS_FAIL)
+        self.assertIsNone(fail_rep["metrics"])
+        self.assertFalse(fail_rep["correctness"]["passed"])
+        self.assertTrue(fail_rep["correctness"]["finite_outputs"])
+        self.assertGreater(fail_rep["correctness"]["max_abs_error"], 1e-4)
+        self.assertEqual(validate_v1_report(fail_rep), [])
+
+        self.assertEqual(pass_rep["status"], STATUS_PASS)
+        self.assertIsNotNone(pass_rep["metrics"])
+        self.assertTrue(pass_rep["correctness"]["passed"])
+        self.assertNotEqual(fail_rep["workload"]["model"], pass_rep["workload"]["model"])
+        self.assertEqual(validate_v1_report(pass_rep), [])
+
+    def test_preserved_real_tpu_v5e_evidence_passes_schema_validation(self) -> None:
+        """Verify preserved Cloud TPU v5e JSON artifacts validate strictly and keep original provenance."""
+        repo_root = Path(__file__).resolve().parents[2]
+        tpu_dir = repo_root / "evidence" / "tpu-v5e"
+        fail_path = tpu_dir / "default-precision-failure" / "tpu-mlp-fp32.json"
+        pass_paths = [
+            tpu_dir / "highest-precision" / "tpu-mlp-fp32.json",
+            tpu_dir / "highest-precision" / "tpu-matmul-bf16.json",
+            tpu_dir / "highest-precision" / "tpu-transformer-bf16.json",
+        ]
+
+        fail_doc = json.loads(fail_path.read_text(encoding="utf-8"))
+        self.assertEqual(validate_v1_report(fail_doc), [])
+        self.assertEqual(fail_doc["status"], STATUS_FAIL)
+        self.assertIsNone(fail_doc["metrics"])
+        self.assertFalse(fail_doc["correctness"]["passed"])
+        self.assertTrue(fail_doc["correctness"]["finite_outputs"])
+        self.assertGreater(fail_doc["correctness"]["max_abs_error"], 1e-4)
+        self.assertEqual(fail_doc["workload"]["hardware"], "TPU v5 lite")
+        self.assertIsNone(fail_doc["provenance"]["git_commit"])
+        self.assertIsNone(fail_doc["provenance"]["git_dirty"])
+
+        for path in pass_paths:
+            with self.subTest(artifact=path.name):
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(validate_v1_report(doc), [])
+                self.assertEqual(doc["status"], STATUS_PASS)
+                self.assertIsNotNone(doc["metrics"])
+                self.assertTrue(doc["correctness"]["passed"])
+                self.assertTrue(doc["correctness"]["finite_outputs"])
+                self.assertEqual(doc["workload"]["hardware"], "TPU v5 lite")
+                self.assertEqual(doc["experiment"]["trials_summary"]["count"], 5)
+                self.assertIsNone(doc["provenance"]["git_commit"])
+                self.assertIsNone(doc["provenance"]["git_dirty"])
 
     def test_mocked_torch_xla_tpu_execution_separates_compile_and_syncs(self) -> None:
         counters = {"mark_step": 0, "wait_ops": 0}

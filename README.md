@@ -9,19 +9,19 @@ An independent AI infrastructure software qualification framework for CPU, CUDA 
 ## Architecture
 
 - **Go decision engine & planner (`cmd/`, `internal/`)**
-  - `cmd/inferqual` + `internal/gate`: Strict v1 JSON report validation (rejects unknown fields, duplicate keys, non-finite numbers, and `NOT_RUN`/`FAIL` masquerading as passing metrics), regression comparison (`--max-p95-regression`, `--max-throughput-regression`, `--max-p50-regression`, `--allow-change runtime`, `--require-correctness`), and `inferqual release` multi-suite release qualification bound to `base_sha`, `candidate_sha`, `plan_sha256`, and SHA-256-verified artifacts (`go_test_json`, `baseline_report`, `benchmark_report`, `gate_diagnostic`, `k8s_job`, `log`). Exit codes: `0` pass/qualified, `1` regression/not qualified, `2` invalid/incomparable/incomplete.
+  - `cmd/inferqual` + `internal/gate`: Strict v1 JSON report validation (rejects unknown fields, duplicate keys, non-finite numbers, and `NOT_RUN`/`FAIL` masquerading as passing metrics), regression comparison (`--max-p95-regression`, `--max-throughput-regression`, `--max-p50-regression`, `--allow-change runtime`, `--require-correctness`), and `inferqual release` multi-suite release qualification bound to `base_sha`, `candidate_sha`, `plan_sha256`, owner-approved baselines (`-trusted-baselines`), strict `provenance.git_dirty == false`, and SHA-256-verified artifacts (`go_test_json`, `baseline_report`, `benchmark_report`, `gate_diagnostic`, `k8s_job`, `log`). Exit codes: `0` pass/qualified, `1` regression/not qualified, `2` invalid/incomparable/incomplete.
   - `cmd/qualplan` + `internal/selection`: Change-based test selector reading NUL-delimited `git diff --name-only --no-renames -z` paths and emitting SHA-256-digested plans across `unit`, `cpu`, `numa`, `gpu`, `tpu`, and `kubernetes`. Plans never qualify releases by themselves.
 - **Python benchmarking & hardware qualification (`benchmarks/`)**
   - `benchmarks/discovery.py`: Linux sysfs/proc CPU topology, memory, virtualization (`physical` vs `virtual`), NUMA nodes/distances/`Mems_allowed_list`, CUDA device/driver, JAX & PyTorch/XLA TPU probing, and runtime versions.
   - `benchmarks/inference.py`, `benchmarks/workloads.py`, `benchmarks/metrics.py`, `benchmarks/schema.py`: Deterministic CPU-seeded `mlp`, `matmul`, and `transformer` workloads, CPU FP32 numerical correctness checks (`finite_outputs`, dtype tolerances), explicit separation of compilation vs first-call initialization vs warmup vs steady-state trials, and strict v1 JSON output (`allow_nan=False`).
   - `benchmarks/gpu/cuda_runner.py`: CUDA GPU qualification with synchronized wall-clock + `cuda.Event` timing, peak allocated/reserved VRAM, and pinned PCIe H2D/D2H bandwidth (no silent CPU fallback).
-  - `benchmarks/tpu/xla_runner.py`: Real TPU qualification supporting official JAX (`jax.devices("tpu")` platform verification, AOT `lower().compile()` separation, `jax.block_until_ready()`, optional XProf trace) and PyTorch/XLA (`TPU` device verification, `xm.mark_step()` + `xm.wait_device_ops()`), with no silent CPU fallback.
+  - `benchmarks/tpu/xla_runner.py`: Real TPU qualification supporting official JAX (`jax.devices("tpu")` platform verification, explicit `--jax-matmul-precision` control recorded in `workload.model` and `provenance`, AOT `lower().compile()` separation, `jax.block_until_ready()`, live HBM telemetry, optional XProf trace) and PyTorch/XLA (`TPU` device verification, `xm.mark_step()` + `xm.wait_device_ops()`), with no silent CPU fallback.
   - `benchmarks/numa/locality.py`: Local-vs-remote NUMA memory bandwidth (STREAM-like FP32 Triad) and workload latency protocol with `/proc/<pid>/numa_maps` placement verification, separate `node_vmstat` allocation-fallback counter deltas, physical vs virtual NUMA distinction, and mandatory `NOT_RUN` when `< 2` accessible nodes exist.
   - `benchmarks/contention.py`: Safe bounded CPU contention (`cpu-noise`) and affinity-capping (`affinity-cap`) A/B runner emitting standalone v1 baseline and candidate reports.
 - **Kubernetes & CI integration (`deploy/kubernetes/`, `.github/workflows/`, `scripts/`)**
   - Restricted-PSS, non-root (`65532:65532`), read-only root filesystem Kubernetes Jobs with limited namespace RBAC (`deploy/kubernetes/role.yaml`), final `k8s_job` status capture, and container commit binding (`INFERQUAL_GIT_COMMIT`).
   - `.github/workflows/qualification.yml`: PR/push checks (read-only `contents: read`, no `pull_request_target`, `GOTOOLCHAIN: local`, `go-version: '1.22.12'`).
-  - `.github/workflows/accelerator.yml`: Trusted `workflow_dispatch` release pipeline on the protected default branch with per-suite environments and tamper-evident same-attempt artifact collection (`scripts/release_evidence.py`).
+  - `.github/workflows/accelerator.yml`: Trusted `workflow_dispatch` release pipeline on the protected default branch with per-suite environments, `QUAL_TRUSTED_BASELINES_JSON`, and tamper-evident same-attempt artifact collection (`scripts/release_evidence.py`).
 
 Detailed guides: [SPEC.md](SPEC.md), [docs/accelerators.md](docs/accelerators.md), [docs/tpu-execution.md](docs/tpu-execution.md), [docs/numa-protocol.md](docs/numa-protocol.md), [deploy/kubernetes/README.md](deploy/kubernetes/README.md).
 
@@ -29,21 +29,23 @@ Detailed guides: [SPEC.md](SPEC.md), [docs/accelerators.md](docs/accelerators.md
 
 | Suite / Check | Status | Environment & Evidence |
 | --- | --- | --- |
-| Go unit, `-race`, `vet`, contract examples | **PASS** | Local Go 1.27.4 & Go 1.22.12 (`evidence/v1-integration/check.log`, `evidence/feat-core/`) |
-| Python benchmark & schema tests (37 tests) | **PASS** | Local Linux + CUDA GTX 1650 (`evidence/v1-integration/check.log`) |
-| CI release evidence & K8s script tests (26 tests) | **PASS** | Local Linux against integrated Go CLI (`evidence/v1-integration/check.log`) |
-| CPU 5-trial benchmarks (`mlp`, `matmul`, `transformer`, contention A/B) | **PASS** | Clean commit `6b5ce796` (`evidence/v1-integration/`) |
+| Go unit, `-race`, `vet`, contract examples | **PASS** | Local Go & GitHub Actions Go 1.22.12 (`evidence/v1-integration/check.log`, `evidence/feat-core/`) |
+| Python benchmark & schema tests | **PASS** | Local Linux + CUDA GTX 1650 & GitHub Actions PR CI |
+| CI release evidence & K8s script tests | **PASS** | Local Linux & GitHub Actions against integrated Go CLI |
+| CPU 5-trial benchmarks (`mlp`, `matmul`, `transformer`, contention A/B) | **PASS** | Physical workstation, clean commit `6b5ce796` (`evidence/v1-integration/`) |
 | CUDA GPU 5-trial benchmarks (`mlp`, `matmul`, `transformer`) | **PASS** | Real `NVIDIA GeForce GTX 1650`, clean commit `6b5ce796` (`evidence/v1-integration/`) |
-| Kubernetes CPU Job (`kind`, restricted PSS, RBAC) | **PASS** | Disposable `kind v0.33.0`, clean commit `6b5ce796` (`evidence/v1-integration/kind/`) |
-| Real TPU (`--device xla`, JAX / PyTorch/XLA) | **NOT_RUN** | No TPU attached locally; mocked unit tests pass. Ready-to-run Colab notebook: `notebooks/inferqual_tpu_colab.ipynb` |
-| Physical multi-NUMA locality (`>= 2` nodes) | **NOT_RUN** | Local host has 1 NUMA node (`node0`); multi-node parsers & virtual/physical classification unit-tested |
+| Real Google Cloud TPU v5e (`TPU v5 lite`, JAX `0.6.2`) | **PASS (manual)** | Single-chip Cloud TPU v5e from pinned archive `inferqual-6b5ce796.tar.gz` (`evidence/tpu-v5e/`, TPU deleted) |
+| Kubernetes CPU Job (`kind`, restricted PSS, RBAC) | **PASS** | Disposable `kind` locally (`evidence/v1-integration/kind/`) & on GitHub Actions PR #1 |
+| Physical multi-NUMA locality (`>= 2` nodes) | **NOT_RUN** | Local host & CI runners have 1 NUMA node (`node0`); multi-node parsers & classification unit-tested |
 | Remote GPU / TPU Kubernetes scheduling | **NOT_RUN** | Manifests validated via server-side dry-run on `kind`; live cluster scheduling requires dedicated remote hardware |
-| GitHub Actions PR CI | **Verified on PR** | Executed on the integration pull request against `main` (see PR checks) |
-| GitHub Actions Release (`accelerator.yml`) | **NOT_RUN** | Manual `workflow_dispatch` on protected `main` with configured environments/baselines |
+| GitHub Actions PR CI (`qualification.yml`) | **PASS** | Verified on PR #1 against `main` (all steps including live `kind` smoke) |
+| GitHub Actions Release (`accelerator.yml`) | **NOT_RUN** | Requires manual `workflow_dispatch` on protected `main` with configured environments & `QUAL_TRUSTED_BASELINES_JSON` |
 
-## Verified Clean-Commit Benchmark Results (`6b5ce796`)
+## Verified Benchmark Results
 
-Measured on a physical Linux workstation (`Linux 6.8.0-151-generic`, `Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz`, `31,872 MiB` RAM, `NVIDIA GeForce GTX 1650` 4 GiB, CUDA `12.8`, PyTorch `2.9.1+cu128`, Python `3.12.3`) from clean commit `6b5ce79627a15755302acc1535f2f92af7031307` (`git_dirty: false`). Raw JSON reports live in [evidence/v1-integration/](evidence/v1-integration/README.md). Earlier dirty-tree exploratory runs are preserved separately in [evidence/accelerators/](evidence/accelerators/README.md), [evidence/phase1/](evidence/phase1/README.md), and [examples/](examples/README.md).
+### 1. Local Workstation CPU, CUDA GPU & `kind` Kubernetes (`6b5ce796`)
+
+Measured on a physical Linux workstation (`Linux 6.8.0-151-generic`, `Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz`, `31,872 MiB` RAM, `NVIDIA GeForce GTX 1650` 4 GiB, CUDA `12.8`, PyTorch `2.9.1+cu128`, Python `3.12.3`) from clean commit `6b5ce79627a15755302acc1535f2f92af7031307` (`git_dirty: false`). Raw JSON reports live in [evidence/v1-integration/](evidence/v1-integration/README.md). Earlier Phase 1 notes and gate fixtures live in [evidence/phase1/](evidence/phase1/README.md) and [examples/](examples/README.md).
 
 | Workload (5 independent trials, FP32) | Device | p50 (ms) | p95 (ms) | p50 CV | Throughput (`samples/s`) | Compute | First-Call Init (ms) | Correctness `max_abs` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -56,6 +58,20 @@ Measured on a physical Linux workstation (`Linux 6.8.0-151-generic`, `Intel(R) C
 | MLP (`32x256`, 1T) | `kind` K8s CPU Job | 0.1291 | 0.1708 | — | 234,945.6 | — | — | `0.0` |
 
 - **Real CPU contention A/B (`cpu-noise`, 5 trials, `synthetic: false`)**: 2 pinned background compute workers degraded `p50` by `+5.77%`, `p95` by `+1727.88%`, and throughput by `-81.33%`, triggering Go gate exit code `1`.
+
+### 2. Real Google Cloud TPU v5e (`TPU v5 lite`, Manual Qualification)
+
+Measured on a single-chip **Google Cloud TPU v5e (`TPU v5 lite`)** VM (`Linux 6.5.0-1013-gcp x86_64`, `AMD EPYC 7B13` host, `16,909,336,064` bytes HBM limit, Python `3.10.12`, `jax==0.6.2`, `jaxlib==0.6.2`, `libtpu==0.0.17`, `numpy==2.2.6`) from the pinned source archive `inferqual-6b5ce796.tar.gz` (SHA-256 `bda6f28f31f76303a17ebda29ae1be0fe7a1b73eb86a45d6e8aaa69b9df2167c`, source commit `6b5ce79627a15755302acc1535f2f92af7031307`). Raw reports preserve original archive-based provenance (`git_commit: null`, `git_dirty: null`) verbatim in [evidence/tpu-v5e/](evidence/tpu-v5e/README.md). These are manual hardware qualification runs, not automated CI artifacts or approved release baselines.
+
+| Workload | Precision | Status | p50 (ms) (CV) | p95 (ms) | Throughput | Compute | Cold AOT Compile / Cached | Correctness `max_abs` (`rmse`) | Peak HBM |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| MLP (`32x256`, trial 0) | FP32 (JAX default MXU) | **`FAIL`** | `null` *(0.1225 ext)* | `null` | `null` | *(68.07 GFLOPS ext)* | `73.86 ms` / — | **`3.18e-3`** (`7.59e-4`) | `0.66 MiB` |
+| MLP (`32x256`, 5 trials) | FP32 (`highest`) | **`PASS`** | `0.1331` (`3.55%`) | `0.1442` | `237,070` samples/s | `62.15 GFLOPS` | `103.08 ms` / `0.31–0.43 ms` | **`3.58e-7`** (`6.61e-8`) | `1.22 MiB` |
+| MatMul (`1024x1024`, 5 trials) | BF16 (`highest` env) | **`PASS`** | `0.1467` (`0.65%`) | `0.1545` | `6,934,178` rows/s (`6,772` mat/s) | **`14.542 TFLOPS`** | `306.03 ms` / `0.35–0.38 ms` | `5.78e-4` (`8.99e-5`) | `14.42 MiB` |
+| Transformer (`16x16x256`, 8h, 5 trials) | BF16 (`highest` env) | **`PASS`** | `0.1454` (`0.70%`) | `0.1559` | **`108,951` seq/s (`1.74M` tok/s)** | **`1.856 TFLOPS`** | `484.64 ms` / `0.39–0.50 ms` | `4.08e-2` (`5.12e-3`) | `3.51 MiB` |
+
+- **Numerical precision finding & permanent fix**: Under default JAX settings on TPU, the MXU lowers FP32 `jnp.matmul` to BF16 precision, producing `max_abs_error = 3.18e-3` (31.8x above FP32 `atol=1e-4`), which InferQual's correctness check caught and rejected (`status: "FAIL"`, `metrics: null`). Setting `JAX_DEFAULT_MATMUL_PRECISION=highest` reduced `max_abs_error` ~8,900x to `3.58e-7` (`PASS`). `benchmarks/tpu/xla_runner.py` now enforces explicit matmul precision via `--jax-matmul-precision {auto,default,high,highest}` (`auto` defaults FP32 to `highest` and BF16/FP16 to `default`) and encodes computation precision into `workload.model` (`-mp_<precision>-`) and `provenance` so runs with different precisions cannot be silently compared.
+- **XProf trace privacy audit**: XProf trace capture succeeded during the BF16 GEMM run (`xprof_trace_enabled: true`), but raw `.trace.json.gz` / `.xplane.pb` binaries were withheld from publication because they embed ephemeral Cloud TPU VM hostnames and personal home directory source paths. See [evidence/tpu-v5e/README.md](evidence/tpu-v5e/README.md).
 
 ## Reproducibility
 
@@ -80,22 +96,30 @@ scripts/kind-smoke.sh reports/kind
 scripts/plan.sh origin/main HEAD reports/plan
 ```
 
-### Real TPU execution from Google Colab (including mobile)
+### Real TPU execution (Cloud TPU VM, Google Colab, or Kaggle)
 
-See [docs/tpu-execution.md](docs/tpu-execution.md) and [notebooks/inferqual_tpu_colab.ipynb](notebooks/inferqual_tpu_colab.ipynb). Build the pinned source archive locally (no credentials needed for Colab):
+See [docs/tpu-execution.md](docs/tpu-execution.md) and [notebooks/inferqual_tpu_colab.ipynb](notebooks/inferqual_tpu_colab.ipynb). For explicit JAX matmul precision control on TPU:
 
 ```sh
-git archive --format=tar.gz --prefix=inferqual/ 6b5ce79627a15755302acc1535f2f92af7031307 -o inferqual-6b5ce796.tar.gz
-sha256sum inferqual-6b5ce796.tar.gz
-# Expected: bda6f28f31f76303a17ebda29ae1be0fe7a1b73eb86a45d6e8aaa69b9df2167c
+python3 benchmarks/inference.py \
+  --device xla --tpu-backend jax --jax-matmul-precision auto \
+  --workload mlp --batch 32 --width 256 --dtype fp32 \
+  --iterations 200 --warmup 30 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-mlp-fp32.json
 ```
 
-Upload `inferqual-6b5ce796.tar.gz` and `notebooks/inferqual_tpu_colab.ipynb` to Google Colab (or Google Drive), select **Runtime → Change runtime type → TPU**, and run all cells.
+To reproduce via pinned source archive (no repository credentials required on Colab):
 
-## Limitations
+```sh
+git archive --format=tar.gz --prefix=inferqual/ HEAD -o inferqual-source.tar.gz
+sha256sum inferqual-source.tar.gz
+```
 
-- **Real TPU hardware**: Not available locally; TPU execution requires Google Colab TPU, Kaggle TPU VM, or an authorized Cloud TPU VM. Manual Colab/Kaggle runs are hardware evidence, not automated CI.
-- **Physical multi-NUMA validation**: Requires a bare-metal Linux host with `>= 2` accessible NUMA nodes. Virtual NUMA (QEMU/KVM) validates placement tooling only and does not prove physical interconnect locality penalties.
-- **CUDA BF16**: `NVIDIA GeForce GTX 1650` (compute capability `7.5`) lacks native BF16 tensor cores; BF16 qualification requires an Ampere (`cc >= 8.0`) or newer GPU.
-- **Unsupported telemetry**: Unavailable metrics (such as NVIDIA DCGM or unavailable TPU HBM live counters) are explicitly recorded as `null` with a reason, never `0`.
-- **Release qualification baselines**: Passing local self-comparisons validate the measurement and gate contract; release qualification requires independently reviewed baselines from a distinct commit revision (`baseline.git_commit != candidate_sha`).
+## Known Limitations
+
+- **Real TPU availability & CI**: Single-chip Cloud TPU v5e qualification succeeded manually (`evidence/tpu-v5e/`); the TPU VM has been deleted. Manual Cloud TPU / Colab / Kaggle runs are hardware evidence, not automated CI, and require an authorized TPU host for re-execution.
+- **Physical multi-NUMA validation**: Local workstations and hosted GitHub Actions runners expose only 1 NUMA node (`node0`). `numa` remains explicitly `NOT_RUN` until executed on a bare-metal Linux host with `>= 2` accessible NUMA nodes. Virtual NUMA (QEMU/KVM) validates placement tooling only and does not prove physical interconnect latency penalties.
+- **CUDA BF16**: `NVIDIA GeForce GTX 1650` (compute capability `7.5`) lacks native BF16 tensor cores; CUDA BF16 qualification requires an Ampere (`cc >= 8.0`) or newer GPU.
+- **Remote release workflow (`accelerator.yml`)**: Contract-tested locally against the Go CLI, but requires manual `workflow_dispatch` on a protected `main` branch with configured environments, `QUAL_RELEASE_BASE`, and `QUAL_TRUSTED_BASELINES_JSON` after merge.
+- **Unsupported telemetry**: Unavailable metrics (such as NVIDIA DCGM or unavailable TPU HBM counters) are explicitly recorded as `null` with a reason, never `0`.
+- **Release qualification baselines**: Passing local self-comparisons and manual archive runs validate measurement and gate contracts; release qualification (`QUALIFIED`) requires owner-approved baselines from a distinct clean commit (`provenance.git_dirty == false`, `baseline.git_commit != candidate_sha`) listed in `-trusted-baselines`.

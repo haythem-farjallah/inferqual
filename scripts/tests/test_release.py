@@ -216,6 +216,31 @@ class ReleaseIntegration(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "distinct 40-hex"):
                 evidence.unpack(self.blob, self.sha, "cpu", self.root / "cpu")
 
+    def test_rejects_non_false_git_dirty_in_candidate_or_baseline(self):
+        for target_role in ("candidate", "baseline"):
+            for bad_dirty in (True, None, "MISSING"):
+                with self.subTest(role=target_role, git_dirty=bad_dirty):
+                    baseline, candidate, _, head = self._make_clean_cpu_pair()
+                    target_path = candidate if target_role == "candidate" else baseline
+                    doc = json.loads(target_path.read_bytes())
+                    if bad_dirty == "MISSING":
+                        doc["provenance"].pop("git_dirty", None)
+                    else:
+                        doc["provenance"]["git_dirty"] = bad_dirty
+                    evidence.write(target_path, doc)
+                    subprocess.run([self.cli, "-baseline", baseline, "-candidate", candidate,
+                                    "-require-correctness", "-report", self.producer / "compare.json"],
+                                   capture_output=True, check=True)
+                    for extra in ("tests.log", "go-test.json"):
+                        p = self.producer / extra
+                        if p.exists():
+                            p.unlink()
+                    with patch.dict(os.environ, GITHUB_SHA=head):
+                        evidence.pack(self.producer, "cpu", "PASS")
+                        self.archive()
+                        with self.assertRaisesRegex(ValueError, "git_dirty must be false"):
+                            evidence.unpack(self.blob, self.sha, "cpu", self.root / "cpu")
+
     def test_go_rejects_compare_without_require_correctness_and_tampered_artifact(self):
         baseline, candidate, base_sha, head = self._make_clean_cpu_pair()
         plan_bytes = subprocess.check_output(

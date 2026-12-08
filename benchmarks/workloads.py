@@ -33,6 +33,7 @@ class WorkloadSpec:
     dtype: str = "fp32"
     seed: int = 42
     seq_len: int = 16
+    matmul_precision: str | None = None
 
     @property
     def nhead(self) -> int:
@@ -51,14 +52,15 @@ class WorkloadSpec:
         'mlp-2layer-fp32-seed42-v1' while still uniquely identifying batch/width via
         workload.batch and workload.width.
         """
+        prec = f"-mp_{self.matmul_precision}" if self.matmul_precision else ""
         if self.kind == "mlp":
-            return f"mlp-2layer-{self.dtype}-seed{self.seed}-v1"
+            return f"mlp-2layer-{self.dtype}{prec}-seed{self.seed}-v1"
         if self.kind == "matmul":
-            return f"matmul-gemm-m{self.batch}xk{self.width}xn{self.width}-{self.dtype}-seed{self.seed}-v1"
+            return f"matmul-gemm-m{self.batch}xk{self.width}xn{self.width}-{self.dtype}{prec}-seed{self.seed}-v1"
         if self.kind == "transformer":
             return (
                 f"transformer-1layer-h{self.nhead}-s{self.seq_len}-d{self.width}"
-                f"-ff{self.ffn_dim}-{self.dtype}-seed{self.seed}-v1"
+                f"-ff{self.ffn_dim}-{self.dtype}{prec}-seed{self.seed}-v1"
             )
         raise ValueError(f"unsupported workload kind: {self.kind}")
 
@@ -70,6 +72,7 @@ class WorkloadSpec:
                 "kind": "mlp",
                 "model_id": self.model_id,
                 "dtype": self.dtype,
+                "computation_precision": self.matmul_precision,
                 "seed": self.seed,
                 "dimensions": {"batch": self.batch, "in_features": self.width, "hidden": self.width, "out_features": self.width},
                 "sequence_length": None,
@@ -82,6 +85,7 @@ class WorkloadSpec:
                 "kind": "matmul",
                 "model_id": self.model_id,
                 "dtype": self.dtype,
+                "computation_precision": self.matmul_precision,
                 "seed": self.seed,
                 "dimensions": {"M": self.batch, "K": self.width, "N": self.width},
                 "sequence_length": None,
@@ -94,6 +98,7 @@ class WorkloadSpec:
                 "kind": "transformer",
                 "model_id": self.model_id,
                 "dtype": self.dtype,
+                "computation_precision": self.matmul_precision,
                 "seed": self.seed,
                 "dimensions": {
                     "batch": self.batch,

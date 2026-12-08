@@ -2,10 +2,12 @@
 
 InferQual verifies real TPU hardware explicitly before executing `--device xla` or `--device tpu`. It supports both officially supported TPU Python runtimes:
 
-1. **JAX (`--tpu-backend jax`)** — Recommended for Google Colab TPU, Kaggle TPU (`v3-8` / `v5e`), and Cloud TPU VMs. Verifies `jax.devices("tpu")` returns devices with `platform == "tpu"`, times AOT compilation (`lower().compile()`) separately from warmup and steady state, and synchronizes every timed step with `jax.block_until_ready()`.
+1. **JAX (`--tpu-backend jax`)** — Recommended for Google Colab TPU, Kaggle TPU (`v3-8` / `v5e`), and Cloud TPU VMs. Verifies `jax.devices("tpu")` returns devices with `platform == "tpu"`, explicitly controls matmul precision via `--jax-matmul-precision {auto,default,high,highest}` (`auto` defaults FP32 to `highest` to prevent silent TPU MXU BF16 downcasting and BF16/FP16 to `default`), times AOT compilation (`lower().compile()`) separately from warmup and steady state, and synchronizes every timed step with `jax.block_until_ready()`.
 2. **PyTorch/XLA (`--tpu-backend torch_xla`)** — Supported for PyTorch/XLA / TorchTPU environments. Verifies `torch_xla.runtime.device_type() == "TPU"` (refusing CPU/GPU XLA fallback), separates cold graph compilation from steady state, and synchronizes every step with `xm.mark_step()` and `xm.wait_device_ops()`.
 
-> **Important scope note:** Manual executions on Google Colab or Kaggle provide valid single-device software qualification evidence when raw JSON reports, commands, and runtime versions are exported. Do **not** label manual Colab/Kaggle runs as automated CI, and do not claim physical server firmware/BMC/tray validation.
+Verified single-chip Cloud TPU v5e (`TPU v5 lite`) runs—including the initial FP32 default-precision failure and all three precision-controlled 5-trial workloads—are archived in [`evidence/tpu-v5e/README.md`](../evidence/tpu-v5e/README.md).
+
+> **Important scope note:** Manual executions on Google Colab, Kaggle, or standalone Cloud TPU VMs provide valid single-device software qualification evidence when raw JSON reports, commands, and runtime versions are exported. Do **not** label manual runs as automated CI or approved release baselines, and do not claim physical server firmware/BMC/tray validation.
 
 ---
 
@@ -34,16 +36,17 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
 2. Run the following cell to clone the branch, verify real TPU detection, execute MLP + MatMul qualification, and export JSON artifacts:
 
 ```bash
-!git clone --branch feat/accelerators https://github.com/haythem-farjallah/inferqual.git
+!git clone https://github.com/haythem-farjallah/inferqual.git
 %cd inferqual
 
 # Verify JAX sees a real TPU (Colab TPU runtimes pre-install JAX for TPU)
 !python3 -m benchmarks.discovery --output reports/tpu-discovery.json
 
-# Run 5-trial MLP inference qualification (FP32)
+# Run 5-trial MLP inference qualification (FP32; --jax-matmul-precision auto selects 'highest' for fp32)
 !python3 benchmarks/inference.py \
   --device xla \
   --tpu-backend jax \
+  --jax-matmul-precision auto \
   --workload mlp \
   --batch 32 \
   --width 256 \
@@ -58,6 +61,7 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
 !python3 benchmarks/inference.py \
   --device xla \
   --tpu-backend jax \
+  --jax-matmul-precision auto \
   --workload matmul \
   --batch 1024 \
   --width 1024 \
@@ -80,7 +84,7 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
 2. Run the bundled helper script:
 
 ```bash
-!git clone --branch feat/accelerators https://github.com/haythem-farjallah/inferqual.git
+!git clone https://github.com/haythem-farjallah/inferqual.git
 %cd inferqual
 !EXECUTION_CONTEXT=kaggle TPU_BACKEND=auto bash scripts/run_tpu_colab_kaggle.sh reports/kaggle-tpu
 ```
@@ -119,12 +123,15 @@ Before archiving a TPU report as verified evidence, confirm all of the following
 3. `workload.hardware` identifies the actual TPU chip family (e.g., `"TPU v2"`, `"TPU v3"`, `"TPU v5 lite"`, `"TPU v6e"`)
 4. `correctness.passed == true` and `correctness.finite_outputs == true` (verified against deterministic CPU FP32 reference)
 5. `experiment.startup_overhead.compilation_ms` (JAX AOT) and `experiment.startup_overhead.first_call_init_ms` are recorded separately from steady-state `metrics.p50_ms` / `metrics.p95_ms`
-6. `provenance.execution_context` accurately reflects `"colab"`, `"kaggle"`, or `"cloud-tpu"`
+6. `provenance.jax_matmul_precision` and `workload.model` (`-mp_<precision>-`) match the intended JAX computation precision
+7. `provenance.execution_context` accurately reflects `"colab"`, `"kaggle"`, or `"cloud-tpu"`
 
-## Viewing Optional XProf Traces
+## Viewing Optional XProf Traces (Privacy Warning)
 
-When `--xprof-trace-dir` is supplied on a TPU host, open the generated trace with OpenXLA XProf or TensorBoard profiler plugin:
+When `--xprof-trace-dir` is supplied on a TPU host, open the generated trace locally with OpenXLA XProf or TensorBoard profiler plugin:
 
 ```sh
 xprof --port=8791 reports/xprof-tpu-matmul
 ```
+
+> **Privacy audit before publishing:** Raw XProf `.trace.json.gz` and `.xplane.pb` files embed Cloud TPU VM hostnames (in filenames and protobuf metadata) and absolute host filesystem paths (including usernames in Python stack traces). Audit or exclude raw XProf binaries before committing evidence to a public repository.

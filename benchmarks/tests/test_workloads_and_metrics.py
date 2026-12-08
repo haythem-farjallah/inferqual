@@ -33,6 +33,19 @@ class TestWorkloadsAndMetrics(unittest.TestCase):
         self.assertEqual(tr1.identity_metadata["sequence_length"], 16)
         self.assertEqual(tr1.identity_metadata["dtype"], "fp32")
         self.assertEqual(tr1.identity_metadata["seed"], 42)
+        self.assertIsNone(tr1.identity_metadata["computation_precision"])
+
+    def test_matmul_precision_encodes_distinct_workload_identity(self) -> None:
+        for kind in ("mlp", "matmul", "transformer"):
+            base = WorkloadSpec(kind=kind, batch=16, width=64, dtype="fp32", seed=42, seq_len=16)
+            p_def = WorkloadSpec(kind=kind, batch=16, width=64, dtype="fp32", seed=42, seq_len=16, matmul_precision="default")
+            p_hi = WorkloadSpec(kind=kind, batch=16, width=64, dtype="fp32", seed=42, seq_len=16, matmul_precision="highest")
+            self.assertNotIn("-mp_", base.model_id)
+            self.assertIn("-mp_default-", p_def.model_id)
+            self.assertIn("-mp_highest-", p_hi.model_id)
+            self.assertNotEqual(p_def.model_id, p_hi.model_id)
+            self.assertEqual(p_def.identity_metadata["computation_precision"], "default")
+            self.assertEqual(p_hi.identity_metadata["computation_precision"], "highest")
 
     def test_deterministic_parameters_identical_across_calls(self) -> None:
         for kind in ("mlp", "matmul", "transformer"):

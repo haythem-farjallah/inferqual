@@ -28,7 +28,7 @@ Module paths align with the change-based test selector in `internal/selection/se
 - `benchmarks/discovery.py` — Linux sysfs/proc discovery (CPU topology, caches, `/proc/meminfo`, virtualization detection, NUMA nodes/distances/affinity, CUDA devices/drivers, JAX & PyTorch/XLA TPU probing, runtime versions).
 - `benchmarks/workloads.py` — Deterministic CPU-seeded parameter/input generation (`mlp`, `matmul`, `transformer`), FLOPs formulas, and CPU FP32 reference numerical correctness verification.
 - `benchmarks/metrics.py` — Nearest-rank percentiles, dispersion (`stdev`, `iqr`, `cv_percent`), GFLOPS/TFLOPS, and multi-trial median aggregation.
-- `benchmarks/inference.py` — Main CLI preserving all v0.1 flags and adding `--device xla|tpu`, `--workload`, `--dtype`, `--trials`, `--tpu-backend`, `--xprof-trace-dir`, and `--allow-not-run`.
+- `benchmarks/inference.py` — Main CLI preserving all v0.1 flags and adding `--device xla|tpu`, `--workload`, `--dtype`, `--trials`, `--tpu-backend`, `--jax-matmul-precision`, `--xprof-trace-dir`, and `--allow-not-run`.
 - `benchmarks/gpu/cuda_runner.py` — CUDA GPU qualification runner (selected by `benchmarks/gpu/`).
 - `benchmarks/tpu/xla_runner.py` — Real TPU qualification runner for JAX and PyTorch/XLA (selected by `benchmarks/tpu/`).
 - `benchmarks/numa/locality.py` — NUMA local-vs-remote locality protocol (selected by `benchmarks/numa/`).
@@ -41,7 +41,7 @@ Module paths align with the change-based test selector in `internal/selection/se
 All reports conform strictly to the v1 contract parsed by `internal/gate/gate.go` (`DisallowUnknownFields`):
 
 - **Allowed top-level keys only**: `schema_version`, `status`, `status_reason` (required on `FAIL`/`NOT_RUN`, omitted on `PASS`), `workload`, `metrics`, `environment`, `provenance`, `experiment`, `correctness`.
-- **Strict `workload` keys**: `model`, `batch`, `width`, `threads`, `device`, `runtime`, `hardware`, `iterations`, `warmup`. Canonical `workload.model` encodes architecture config, dtype, dimensions, sequence length, attention heads, FFN dim, and seed (`mlp-2layer-{dtype}-seed{seed}-v1`, `matmul-gemm-m{M}xk{K}xn{N}-{dtype}-seed{seed}-v1`, `transformer-1layer-h{H}-s{S}-d{W}-ff{F}-{dtype}-seed{seed}-v1`).
+- **Strict `workload` keys**: `model`, `batch`, `width`, `threads`, `device`, `runtime`, `hardware`, `iterations`, `warmup`. Canonical `workload.model` encodes architecture config, dtype, explicit JAX matmul computation precision (`-mp_<precision>` when running on JAX TPU), dimensions, sequence length, attention heads, FFN dim, and seed (`mlp-2layer-{dtype}[-mp_{prec}]-seed{seed}-v1`, `matmul-gemm-m{M}xk{K}xn{N}-{dtype}[-mp_{prec}]-seed{seed}-v1`, `transformer-1layer-h{H}-s{S}-d{W}-ff{F}-{dtype}[-mp_{prec}]-seed{seed}-v1`).
 - **Strict `metrics` keys**: `p50_ms`, `p95_ms`, `samples_per_second` on `PASS` (finite, `> 0`, `p95_ms >= p50_ms`); `null` on `NOT_RUN` and `FAIL`.
 - **Rich nested objects**: `workload_identity`, `startup_overhead` (explicitly distinguishing `compilation_ms` from `first_call_init_ms` and `warmup_total_ms`), `extended_metrics` (`p99_ms`, `mean_ms`, `gflops`, `tflops`, `tokens_per_second`, `matrices_per_second`), `memory`, `accelerator`, `trials_summary`, `trials`, and `numa` live inside `experiment`.
 - **Correctness alignment**: `correctness` always emits `checked`, `passed` (`null` when `checked=false`), `finite_outputs`, and `reason` matching `internal/gate.Correctness`.
@@ -70,7 +70,7 @@ python3 benchmarks/inference.py --device cuda --workload mlp --batch 32 --width 
 python3 benchmarks/inference.py --device cuda --workload matmul --batch 1024 --width 1024 --iterations 100 --warmup 20 --trials 5 --output reports/cuda-matmul.json
 
 # 4. TPU qualification (requires real TPU via JAX or PyTorch/XLA; see docs/tpu-execution.md)
-python3 benchmarks/inference.py --device xla --tpu-backend auto --workload matmul --batch 1024 --width 1024 --dtype bf16 --iterations 100 --warmup 20 --trials 5 --output reports/tpu-matmul.json
+python3 benchmarks/inference.py --device xla --tpu-backend auto --jax-matmul-precision auto --workload matmul --batch 1024 --width 1024 --dtype bf16 --iterations 100 --warmup 20 --trials 5 --output reports/tpu-matmul.json
 
 # 5. NUMA locality experiment (requires >= 2 accessible NUMA nodes; otherwise NOT_RUN)
 python3 -m benchmarks.numa.locality --trials 5 --output reports/numa-locality.json
@@ -85,8 +85,7 @@ python3 -m unittest discover -s benchmarks/tests -v
 
 ## Integration Requirements (Go Engine & CI)
 
-- **Current v1 compatibility**: Passing Python reports work directly with `cmd/inferqual` without Go changes.
-- **Future Go engine enhancement (separate PR)**: Parse optional `status`, `correctness.passed`, `environment.numa.classification`, and `experiment.synthetic_delay` fields directly in `internal/gate/` to enforce per-suite release policies alongside `cmd/qualplan`.
+- **Strict v1 & release compatibility**: Passing Python reports work directly with `cmd/inferqual` (both compare and `inferqual release`), which validates `status`, `correctness`, strict `provenance.git_dirty == false`, and `-trusted-baselines` alongside `cmd/qualplan`.
 - **CI integration**:
-  - PR CI should run `python3 -m unittest discover -s benchmarks/tests -v` and deterministic gate smoke checks only (no noisy shared-runner performance gating).
-  - GPU, TPU, and multi-node physical NUMA suites require dedicated runners or authorized cloud jobs; missing hardware must remain visibly `NOT_RUN`, never `PASS`.
+  - PR CI (`.github/workflows/qualification.yml`) runs Go tests, `benchmarks/tests`, `scripts/tests`, deterministic gate smoke checks, and disposable `kind` Kubernetes CPU smoke without noisy shared-runner performance gating.
+  - GPU, TPU, and multi-node physical NUMA suites require dedicated runners or authorized cloud jobs (`.github/workflows/accelerator.yml`); missing hardware remains visibly `NOT_RUN`, never `PASS`.

@@ -1,0 +1,18 @@
+Tue Dec  8 15:36:59 UTC 2026
+Source commit: 6b5ce79627a15755302acc1535f2f92af7031307
+bda6f28f31f76303a17ebda29ae1be0fe7a1b73eb86a45d6e8aaa69b9df2167c  inferqual-6b5ce796.tar.gz
+JAX_PLATFORMS=tpu
+JAX_DEFAULT_MATMUL_PRECISION=highest
+Python 3.10.12
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.21
+jax==0.6.2
+jaxlib==0.6.2
+libtpu==0.0.17
+ml_dtypes==0.7.0
+numpy==2.2.6
+opt_einsum==3.4.0
+requests==2.34.2
+scipy==1.15.3
+urllib3==2.8.0

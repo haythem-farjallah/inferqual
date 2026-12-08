@@ -107,16 +107,16 @@ def unpack(blob, archive_digest, suite, destination):
             rev = prov.get("git_commit")
             if rev != os.environ["GITHUB_SHA"]:
                 raise ValueError("candidate report provenance.git_commit does not match GITHUB_SHA")
-            if prov.get("git_dirty") is True:
-                raise ValueError("candidate report provenance.git_dirty must not be true")
+            if prov.get("git_dirty") is not False:
+                raise ValueError("candidate report provenance.git_dirty must be false")
             if suite in ("cpu", "gpu", "tpu"):
                 base_doc = strict_loads(verified["baseline.json"])
                 base_prov = base_doc.get("provenance") or {}
                 base_rev = base_prov.get("git_commit")
                 if not isinstance(base_rev, str) or len(base_rev) != 40 or base_rev == os.environ["GITHUB_SHA"]:
                     raise ValueError("baseline report must record a distinct 40-hex provenance.git_commit")
-                if base_prov.get("git_dirty") is True:
-                    raise ValueError("baseline report provenance.git_dirty must not be true")
+                if base_prov.get("git_dirty") is not False:
+                    raise ValueError("baseline report provenance.git_dirty must be false")
         for name, data in verified.items():
             path = destination / name
             path.parent.mkdir(parents=True, exist_ok=True)

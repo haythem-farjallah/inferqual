@@ -109,13 +109,20 @@ jobs:
           PLAN_DIGEST: ${{ needs.plan.outputs.digest }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           BASE: ${{ needs.plan.outputs.base }}
+          TRUSTED_BASELINES: ${{ vars.QUAL_TRUSTED_BASELINES_JSON }}
         run: |
           set -euo pipefail
           scripts/plan.sh "$BASE" "$GITHUB_SHA" reports/release
           python3 scripts/release_evidence.py collect reports/release/plan.json reports/release
           go build -o "$RUNNER_TEMP/inferqual" ./cmd/inferqual
+          extra_args=()
+          if [ -n "${TRUSTED_BASELINES:-}" ]; then
+            printf '%s' "$TRUSTED_BASELINES" > "$RUNNER_TEMP/trusted-baselines.json"
+            extra_args=(-trusted-baselines "$RUNNER_TEMP/trusted-baselines.json")
+          fi
           "$RUNNER_TEMP/inferqual" release -plan reports/release/plan.json \
             -evidence reports/release/evidence.json -artifact-root reports/release \
+            "${extra_args[@]}" \
             -report reports/release/decision.json
       - uses: actions/upload-artifact@v4
         if: always()
