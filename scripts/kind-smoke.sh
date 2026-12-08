@@ -12,8 +12,13 @@ cleanup() {
 }
 trap cleanup EXIT
 kind create cluster --name "$name" --wait 120s
-commit=$(git rev-parse HEAD 2>/dev/null || true)
-dirty=$(test -z "$(git status --porcelain 2>/dev/null)" && echo false || echo true)
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  commit=$(git rev-parse HEAD 2>/dev/null || true)
+  dirty=$(test -z "$(git status --porcelain)" && echo false || echo true)
+else
+  commit=""
+  dirty=""
+fi
 docker build --build-arg "INFERQUAL_GIT_COMMIT=$commit" --build-arg "INFERQUAL_GIT_DIRTY=$dirty" \
   -f deploy/kubernetes/Dockerfile -t inferqual-ci:local .
 kind load docker-image --name "$name" inferqual-ci:local

@@ -5,7 +5,7 @@ InferQual verifies real TPU hardware explicitly before executing `--device xla` 
 1. **JAX (`--tpu-backend jax`)** — Recommended for Google Colab TPU, Kaggle TPU (`v3-8` / `v5e`), and Cloud TPU VMs. Verifies `jax.devices("tpu")` returns devices with `platform == "tpu"`, explicitly controls matmul precision via `--jax-matmul-precision {auto,default,high,highest}` (`auto` defaults FP32 to `highest` to prevent silent TPU MXU BF16 downcasting and BF16/FP16 to `default`), times AOT compilation (`lower().compile()`) separately from warmup and steady state, and synchronizes every timed step with `jax.block_until_ready()`.
 2. **PyTorch/XLA (`--tpu-backend torch_xla`)** — Supported for PyTorch/XLA / TorchTPU environments. Verifies `torch_xla.runtime.device_type() == "TPU"` (refusing CPU/GPU XLA fallback), separates cold graph compilation from steady state, and synchronizes every step with `xm.mark_step()` and `xm.wait_device_ops()`.
 
-Verified single-chip Cloud TPU v5e (`TPU v5 lite`) runs—including the initial FP32 default-precision failure and all three precision-controlled 5-trial workloads—are archived in [`evidence/tpu-v5e/README.md`](../evidence/tpu-v5e/README.md).
+Verified single-chip Cloud TPU v5e (`TPU v5 lite`) runs—including the initial FP32 default-precision failure and all three precision-controlled 5-trial workloads executed from commit `6b5ce796` under `JAX_DEFAULT_MATMUL_PRECISION=highest`—are archived in [`evidence/tpu-v5e/README.md`](../evidence/tpu-v5e/README.md). Note that the newer explicit `--jax-matmul-precision` CLI/code path has been verified with mocked-JAX unit and regression tests and has not yet been rerun on physical TPU hardware (the Cloud TPU VM was deleted).
 
 > **Important scope note:** Manual executions on Google Colab, Kaggle, or standalone Cloud TPU VMs provide valid single-device software qualification evidence when raw JSON reports, commands, and runtime versions are exported. Do **not** label manual runs as automated CI or approved release baselines, and do not claim physical server firmware/BMC/tray validation.
 
@@ -42,11 +42,11 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
 # Verify JAX sees a real TPU (Colab TPU runtimes pre-install JAX for TPU)
 !python3 -m benchmarks.discovery --output reports/tpu-discovery.json
 
-# Run 5-trial MLP inference qualification (FP32; --jax-matmul-precision auto selects 'highest' for fp32)
+# Run 5-trial MLP inference qualification (FP32; explicit 'highest' matches published TPU v5e evidence)
 !python3 benchmarks/inference.py \
   --device xla \
   --tpu-backend jax \
-  --jax-matmul-precision auto \
+  --jax-matmul-precision highest \
   --workload mlp \
   --batch 32 \
   --width 256 \
@@ -57,11 +57,11 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
   --execution-context colab \
   --output reports/tpu-jax-mlp-fp32.json
 
-# Run 5-trial GEMM MatMul qualification (BF16 on TPU MXU + optional XProf trace)
+# Run 5-trial GEMM MatMul qualification (BF16; explicit 'highest' matches published TPU v5e evidence)
 !python3 benchmarks/inference.py \
   --device xla \
   --tpu-backend jax \
-  --jax-matmul-precision auto \
+  --jax-matmul-precision highest \
   --workload matmul \
   --batch 1024 \
   --width 1024 \
@@ -72,6 +72,22 @@ Because the repository is private, the ready-to-run notebook [`notebooks/inferqu
   --execution-context colab \
   --xprof-trace-dir reports/xprof-tpu-matmul \
   --output reports/tpu-jax-matmul-bf16.json
+
+# Run 5-trial Transformer qualification (BF16; explicit 'highest' matches published TPU v5e evidence)
+!python3 benchmarks/inference.py \
+  --device xla \
+  --tpu-backend jax \
+  --jax-matmul-precision highest \
+  --workload transformer \
+  --batch 16 \
+  --width 256 \
+  --seq-len 16 \
+  --dtype bf16 \
+  --iterations 100 \
+  --warmup 20 \
+  --trials 5 \
+  --execution-context colab \
+  --output reports/tpu-jax-transformer-bf16.json
 ```
 
 3. Download `reports/tpu-discovery.json`, `reports/tpu-jax-mlp-fp32.json`, and `reports/tpu-jax-matmul-bf16.json` (plus stdout/stderr logs) and archive them under `evidence/tpu/` with exact commands and date.

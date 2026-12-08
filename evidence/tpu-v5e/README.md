@@ -42,7 +42,32 @@ On the first Cloud TPU v5e run (default JAX environment, `JAX_DEFAULT_MATMUL_PRE
 - In `auto` mode (when `JAX_DEFAULT_MATMUL_PRECISION` is unset), FP32 workloads default to `highest` while reduced-precision dtypes (`bf16`, `fp16`) default to `default`.
 - Computation precision is encoded into `workload.model` (`-mp_highest-` vs `-mp_default-`), `experiment.workload_identity.computation_precision`, `experiment.accelerator.computation_precision`, and `provenance.jax_matmul_precision`, preventing `inferqual` from ever comparing runs executed under different JAX matmul precisions.
 
-> Note: Because the preserved evidence files in this directory were produced from commit `6b5ce796` *before* the `-mp_<precision>` suffix was added to `workload.model`, their `workload.model` strings remain verbatim (`mlp-2layer-fp32-seed42-v1`, etc.).
+> Note: Because the preserved evidence files in this directory were produced on physical TPU v5e hardware from commit `6b5ce796` *before* `--jax-matmul-precision` and the `-mp_<precision>-` suffix were added, their `workload.model` strings remain verbatim (`mlp-2layer-fp32-seed42-v1`, etc.). The new `--jax-matmul-precision` implementation has been verified via unit and mocked-JAX regression tests and has **not** yet been rerun on physical TPU hardware since the Cloud TPU VM was deleted.
+
+## Reproduction Commands (Matching Published `highest`-Precision Evidence)
+
+To reproduce all three published runs under the same `highest` computation precision setting on an authorized TPU host (using the updated CLI):
+
+```sh
+JAX_MATMUL_PRECISION=highest EXECUTION_CONTEXT=cloud-tpu TPU_BACKEND=jax \
+  bash scripts/run_tpu_colab_kaggle.sh reports/tpu-highest
+```
+
+Or run each workload explicitly with `--jax-matmul-precision highest`:
+
+```sh
+python3 benchmarks/inference.py --device xla --tpu-backend jax --jax-matmul-precision highest \
+  --workload mlp --batch 32 --width 256 --dtype fp32 --iterations 200 --warmup 30 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-mlp-fp32.json
+
+python3 benchmarks/inference.py --device xla --tpu-backend jax --jax-matmul-precision highest \
+  --workload matmul --batch 1024 --width 1024 --dtype bf16 --iterations 100 --warmup 20 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-matmul-bf16.json
+
+python3 benchmarks/inference.py --device xla --tpu-backend jax --jax-matmul-precision highest \
+  --workload transformer --batch 16 --width 256 --seq-len 16 --dtype bf16 --iterations 100 --warmup 20 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-transformer-bf16.json
+```
 
 ## Verified 5-Trial TPU v5e Results (`JAX_DEFAULT_MATMUL_PRECISION=highest`)
 

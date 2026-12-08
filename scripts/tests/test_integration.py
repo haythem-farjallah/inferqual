@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,15 @@ import unittest
 from unittest.mock import patch
 
 from scripts import kube_job
+
+
+def _load_job_report_module():
+    path = Path(__file__).resolve().parents[1] / "job-report.py"
+    spec = importlib.util.spec_from_file_location("inferqual_job_report", path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class PlannerCLI(unittest.TestCase):
@@ -113,3 +123,44 @@ class JobTests(unittest.TestCase):
             self.assertIn("delete", run.call_args.args[0])
             self.assertTrue((out / "pods.json").exists())
             self.assertFalse((out / "candidate.json").exists())
+
+
+class JobReportProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.job_report = _load_job_report_module()
+        self.commit = "a" * 40
+
+    def _base_doc(self):
+        return {"provenance": {"git_commit": None, "git_dirty": None}}
+
+    def test_missing_empty_and_invalid_git_dirty_stay_none(self):
+        cases = [
+            ("missing", {"INFERQUAL_GIT_COMMIT": self.commit}),
+            ("empty", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": ""}),
+            ("whitespace", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "   "}),
+            ("invalid_zero", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "0"}),
+            ("invalid_one", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "1"}),
+            ("invalid_no", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "no"}),
+            ("invalid_yes", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "yes"}),
+            ("invalid_clean", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "clean"}),
+            ("invalid_word", {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": "invalid"}),
+        ]
+        for label, env in cases:
+            with self.subTest(case=label):
+                doc = self.job_report.apply_container_provenance(self._base_doc(), env=env)
+                self.assertEqual(doc["provenance"]["git_commit"], self.commit)
+                self.assertIsNone(doc["provenance"]["git_dirty"])
+
+    def test_explicit_true_and_false_git_dirty_values(self):
+        for raw, expected in [("true", True), (" TRUE ", True), ("false", False), (" FALSE ", False)]:
+            with self.subTest(raw=raw):
+                env = {"INFERQUAL_GIT_COMMIT": self.commit, "INFERQUAL_GIT_DIRTY": raw}
+                doc = self.job_report.apply_container_provenance(self._base_doc(), env=env)
+                self.assertEqual(doc["provenance"]["git_commit"], self.commit)
+                self.assertIs(doc["provenance"]["git_dirty"], expected)
+
+    def test_dockerfile_does_not_default_git_dirty_to_false(self):
+        dockerfile = (Path(__file__).resolve().parents[2] / "deploy/kubernetes/Dockerfile").read_text()
+        self.assertIn('ARG INFERQUAL_GIT_DIRTY=""', dockerfile)
+        self.assertNotIn('ARG INFERQUAL_GIT_DIRTY="false"', dockerfile)
+        self.assertNotIn("ARG INFERQUAL_GIT_DIRTY=false", dockerfile)

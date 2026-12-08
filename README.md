@@ -70,7 +70,7 @@ Measured on a single-chip **Google Cloud TPU v5e (`TPU v5 lite`)** VM (`Linux 6.
 | MatMul (`1024x1024`, 5 trials) | BF16 (`highest` env) | **`PASS`** | `0.1467` (`0.65%`) | `0.1545` | `6,934,178` rows/s (`6,772` mat/s) | **`14.542 TFLOPS`** | `306.03 ms` / `0.35–0.38 ms` | `5.78e-4` (`8.99e-5`) | `14.42 MiB` |
 | Transformer (`16x16x256`, 8h, 5 trials) | BF16 (`highest` env) | **`PASS`** | `0.1454` (`0.70%`) | `0.1559` | **`108,951` seq/s (`1.74M` tok/s)** | **`1.856 TFLOPS`** | `484.64 ms` / `0.39–0.50 ms` | `4.08e-2` (`5.12e-3`) | `3.51 MiB` |
 
-- **Numerical precision finding & permanent fix**: Under default JAX settings on TPU, the MXU lowers FP32 `jnp.matmul` to BF16 precision, producing `max_abs_error = 3.18e-3` (31.8x above FP32 `atol=1e-4`), which InferQual's correctness check caught and rejected (`status: "FAIL"`, `metrics: null`). Setting `JAX_DEFAULT_MATMUL_PRECISION=highest` reduced `max_abs_error` ~8,900x to `3.58e-7` (`PASS`). `benchmarks/tpu/xla_runner.py` now enforces explicit matmul precision via `--jax-matmul-precision {auto,default,high,highest}` (`auto` defaults FP32 to `highest` and BF16/FP16 to `default`) and encodes computation precision into `workload.model` (`-mp_<precision>-`) and `provenance` so runs with different precisions cannot be silently compared.
+- **Numerical precision finding & permanent fix**: Under default JAX settings on TPU, the MXU lowers FP32 `jnp.matmul` to BF16 precision, producing `max_abs_error = 3.18e-3` (31.8x above FP32 `atol=1e-4`), which InferQual's correctness check caught and rejected (`status: "FAIL"`, `metrics: null`). Setting `JAX_DEFAULT_MATMUL_PRECISION=highest` reduced `max_abs_error` ~8,900x to `3.58e-7` (`PASS`). `benchmarks/tpu/xla_runner.py` now enforces explicit matmul precision via `--jax-matmul-precision {auto,default,high,highest}` (`auto` defaults FP32 to `highest` and BF16/FP16 to `default`) and encodes computation precision into `workload.model` (`-mp_<precision>-`) and `provenance` so runs with different precisions cannot be silently compared. **Verification boundary:** the published TPU v5e runs above were executed on physical Cloud TPU hardware from commit `6b5ce796` using `JAX_DEFAULT_MATMUL_PRECISION=highest`; the newer `--jax-matmul-precision` CLI/code path has been verified via unit and mocked-JAX regression tests and has not yet been rerun on physical TPU hardware because the TPU VM was deleted.
 - **XProf trace privacy audit**: XProf trace capture succeeded during the BF16 GEMM run (`xprof_trace_enabled: true`), but raw `.trace.json.gz` / `.xplane.pb` binaries were withheld from publication because they embed ephemeral Cloud TPU VM hostnames and personal home directory source paths. See [evidence/tpu-v5e/README.md](evidence/tpu-v5e/README.md).
 
 ## Reproducibility
@@ -98,15 +98,32 @@ scripts/plan.sh origin/main HEAD reports/plan
 
 ### Real TPU execution (Cloud TPU VM, Google Colab, or Kaggle)
 
-See [docs/tpu-execution.md](docs/tpu-execution.md) and [notebooks/inferqual_tpu_colab.ipynb](notebooks/inferqual_tpu_colab.ipynb). For explicit JAX matmul precision control on TPU:
+See [docs/tpu-execution.md](docs/tpu-execution.md) and [notebooks/inferqual_tpu_colab.ipynb](notebooks/inferqual_tpu_colab.ipynb). To reproduce the published `evidence/tpu-v5e/highest-precision/` workloads (which ran under `JAX_DEFAULT_MATMUL_PRECISION=highest`), explicitly pass `--jax-matmul-precision highest`:
 
 ```sh
+# FP32 MLP (32x256, 5 trials)
 python3 benchmarks/inference.py \
-  --device xla --tpu-backend jax --jax-matmul-precision auto \
+  --device xla --tpu-backend jax --jax-matmul-precision highest \
   --workload mlp --batch 32 --width 256 --dtype fp32 \
   --iterations 200 --warmup 30 --trials 5 \
   --execution-context cloud-tpu --output reports/tpu-mlp-fp32.json
+
+# BF16 GEMM MatMul (1024x1024x1024, 5 trials)
+python3 benchmarks/inference.py \
+  --device xla --tpu-backend jax --jax-matmul-precision highest \
+  --workload matmul --batch 1024 --width 1024 --dtype bf16 \
+  --iterations 100 --warmup 20 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-matmul-bf16.json
+
+# BF16 1-Layer Transformer (batch=16, seq=16, width=256, 5 trials)
+python3 benchmarks/inference.py \
+  --device xla --tpu-backend jax --jax-matmul-precision highest \
+  --workload transformer --batch 16 --width 256 --seq-len 16 --dtype bf16 \
+  --iterations 100 --warmup 20 --trials 5 \
+  --execution-context cloud-tpu --output reports/tpu-transformer-bf16.json
 ```
+
+> **Note:** The `--jax-matmul-precision` flag and `-mp_<precision>-` workload identity encoding were added after the `6b5ce796` Cloud TPU v5e runs and have been verified with mocked-JAX unit tests, not yet rerun on physical TPU hardware.
 
 To reproduce via pinned source archive (no repository credentials required on Colab):
 
@@ -117,7 +134,7 @@ sha256sum inferqual-source.tar.gz
 
 ## Known Limitations
 
-- **Real TPU availability & CI**: Single-chip Cloud TPU v5e qualification succeeded manually (`evidence/tpu-v5e/`); the TPU VM has been deleted. Manual Cloud TPU / Colab / Kaggle runs are hardware evidence, not automated CI, and require an authorized TPU host for re-execution.
+- **Real TPU availability & CI**: Single-chip Cloud TPU v5e qualification succeeded manually from commit `6b5ce796` (`evidence/tpu-v5e/`); the TPU VM has been deleted. The newer `--jax-matmul-precision` implementation is covered by mocked-JAX unit/regression tests and has not yet been rerun on physical TPU hardware. Manual Cloud TPU / Colab / Kaggle runs are hardware evidence, not automated CI, and require an authorized TPU host for re-execution.
 - **Physical multi-NUMA validation**: Local workstations and hosted GitHub Actions runners expose only 1 NUMA node (`node0`). `numa` remains explicitly `NOT_RUN` until executed on a bare-metal Linux host with `>= 2` accessible NUMA nodes. Virtual NUMA (QEMU/KVM) validates placement tooling only and does not prove physical interconnect latency penalties.
 - **CUDA BF16**: `NVIDIA GeForce GTX 1650` (compute capability `7.5`) lacks native BF16 tensor cores; CUDA BF16 qualification requires an Ampere (`cc >= 8.0`) or newer GPU.
 - **Remote release workflow (`accelerator.yml`)**: Contract-tested locally against the Go CLI, but requires manual `workflow_dispatch` on a protected `main` branch with configured environments, `QUAL_RELEASE_BASE`, and `QUAL_TRUSTED_BASELINES_JSON` after merge.

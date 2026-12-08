@@ -8,6 +8,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${1:-${REPO_ROOT}/reports/tpu}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 TPU_BACKEND="${TPU_BACKEND:-auto}"
+JAX_MATMUL_PRECISION="${JAX_MATMUL_PRECISION:-highest}"
 EXECUTION_CONTEXT="${EXECUTION_CONTEXT:-colab}"
 TRIALS="${TRIALS:-5}"
 
@@ -21,6 +22,7 @@ echo "==> [2/4] Running TPU MLP inference qualification (fp32, ${TRIALS} trials)
 "${PYTHON_BIN}" benchmarks/inference.py \
   --device xla \
   --tpu-backend "${TPU_BACKEND}" \
+  --jax-matmul-precision "${JAX_MATMUL_PRECISION}" \
   --workload mlp \
   --batch 32 \
   --width 256 \
@@ -35,6 +37,7 @@ echo "==> [3/4] Running TPU GEMM matmul qualification (bf16, ${TRIALS} trials)"
 "${PYTHON_BIN}" benchmarks/inference.py \
   --device xla \
   --tpu-backend "${TPU_BACKEND}" \
+  --jax-matmul-precision "${JAX_MATMUL_PRECISION}" \
   --workload matmul \
   --batch 1024 \
   --width 1024 \
@@ -50,6 +53,7 @@ echo "==> [4/4] Running TPU Transformer 1-layer inference qualification (bf16, $
 "${PYTHON_BIN}" benchmarks/inference.py \
   --device xla \
   --tpu-backend "${TPU_BACKEND}" \
+  --jax-matmul-precision "${JAX_MATMUL_PRECISION}" \
   --workload transformer \
   --batch 16 \
   --width 256 \
