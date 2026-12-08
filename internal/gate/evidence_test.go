@@ -81,7 +81,7 @@ func TestQualifySuiteEvidence(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld()
 			p := boundPlan(t, tt.suite)
-			r, err := Qualify(p, evidence(p, SuiteRecord{Suite: tt.suite, Status: SuitePass, Artifacts: tt.arts(w)}), w.fs)
+			r, err := Qualify(p, evidence(p, SuiteRecord{Suite: tt.suite, Status: SuitePass, Artifacts: tt.arts(w)}), w.fs, w.trusted())
 			if err != nil {
 				t.Fatal(err)
 			}

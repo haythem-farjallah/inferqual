@@ -197,6 +197,58 @@ func LoadEvidence(path string) (Evidence, error) {
 	return e, nil
 }
 
+// TrustedBaselines is the release owner's approved baseline configuration:
+// for each workload suite, the sha256 of every baseline report that may be
+// compared against. It must come from a trusted source (for example a file
+// on the protected default branch), never from the suite producers.
+type TrustedBaselines struct {
+	Schema    int                 `json:"schema_version"`
+	Baselines map[string][]string `json:"baselines"`
+}
+
+// LoadTrustedBaselines strictly decodes and validates a trusted baseline file.
+func LoadTrustedBaselines(path string) (TrustedBaselines, error) {
+	var t TrustedBaselines
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return t, err
+	}
+	if err := decodeOne(b, &t, true); err != nil {
+		return t, fmt.Errorf("%s: %w", path, err)
+	}
+	var probs []string
+	if t.Schema != 1 {
+		probs = append(probs, fmt.Sprintf("schema_version must be 1, got %d", t.Schema))
+	}
+	for suite, sums := range t.Baselines {
+		if _, ok := workloadSuites[suite]; !ok {
+			probs = append(probs, fmt.Sprintf("baselines.%s: not a workload suite (want cpu, gpu or tpu)", suite))
+		}
+		if len(sums) == 0 {
+			probs = append(probs, fmt.Sprintf("baselines.%s: empty list", suite))
+		}
+		for _, s := range sums {
+			if !selection.IsSHA256(s) {
+				probs = append(probs, fmt.Sprintf("baselines.%s: %q is not a 64-hex SHA-256", suite, s))
+			}
+		}
+	}
+	if len(probs) > 0 {
+		sort.Strings(probs)
+		return t, fmt.Errorf("%s: invalid trusted baselines: %s", path, strings.Join(probs, "; "))
+	}
+	return t, nil
+}
+
+func (t TrustedBaselines) approves(suite, sum string) bool {
+	for _, s := range t.Baselines[suite] {
+		if s == sum {
+			return true
+		}
+	}
+	return false
+}
+
 // ValidateEvidence checks the structure of an evidence file on its own. It
 // does not read artifacts or compare against a plan (see Qualify).
 func ValidateEvidence(e Evidence) error {
@@ -269,7 +321,11 @@ func ValidateEvidence(e Evidence) error {
 //     gives INCOMPLETE (exit 2);
 //   - records for suites the plan does not require are verified the same way
 //     but never count toward qualification.
-func Qualify(p selection.Plan, e Evidence, root fs.FS) (ReleaseResult, error) {
+//
+// A workload suite PASS is accepted only when its baseline_report sha256 is
+// listed for that suite in trusted, and when re-running the comparison on the
+// verified reports passes; the diagnostic's own verdict is never trusted.
+func Qualify(p selection.Plan, e Evidence, root fs.FS, trusted TrustedBaselines) (ReleaseResult, error) {
 	invalid := ReleaseResult{Verdict: VerdictInvalid}
 	if err := ValidatePlan(p); err != nil {
 		return invalid, err
@@ -299,7 +355,7 @@ func Qualify(p selection.Plan, e Evidence, root fs.FS) (ReleaseResult, error) {
 	var out ReleaseResult
 	failed, incomplete := false, false
 	decide := func(o *SuiteOutcome, r SuiteRecord) {
-		o.Problems = verifyRecord(r, p.CandidateSHA, root)
+		o.Problems = verifyRecord(r, p.CandidateSHA, root, trusted)
 		for _, a := range r.Artifacts {
 			o.Artifacts = append(o.Artifacts, a.Path)
 		}
@@ -352,7 +408,7 @@ func Qualify(p selection.Plan, e Evidence, root fs.FS) (ReleaseResult, error) {
 
 // verifyRecord checks every artifact of r and, for a PASS, that its
 // artifacts prove the suite really passed at candidateSHA.
-func verifyRecord(r SuiteRecord, candidateSHA string, root fs.FS) []string {
+func verifyRecord(r SuiteRecord, candidateSHA string, root fs.FS, trusted TrustedBaselines) []string {
 	var probs []string
 	add := func(format string, a ...any) { probs = append(probs, fmt.Sprintf(format, a...)) }
 	contents := map[string][]byte{}
@@ -390,6 +446,9 @@ func verifyRecord(r SuiteRecord, candidateSHA string, root fs.FS) []string {
 	case workload:
 		if !need(map[string]int{ArtifactBenchmarkReport: 1, ArtifactBaselineReport: 1, ArtifactGateDiagnostic: 1}) {
 			return probs
+		}
+		if ba := byKind[ArtifactBaselineReport][0]; !trusted.approves(r.Suite, ba.SHA256) {
+			add("baseline_report %s: sha256 %s is not an approved %s baseline in the trusted baseline configuration", ba.Path, ba.SHA256, r.Suite)
 		}
 		probs = append(probs, checkComparison(class, byKind, body, candidateSHA)...)
 	case r.Suite == "unit":
@@ -465,8 +524,8 @@ func checkRunReport(b []byte, sha string, baseline bool) (Report, []string) {
 	case !baseline && commit != sha:
 		probs = append(probs, fmt.Sprintf("provenance.git_commit %s is not candidate_sha %s", commit, sha))
 	}
-	if dirty, ok := rep.Provenance["git_dirty"].(bool); ok && dirty {
-		probs = append(probs, "provenance.git_dirty is true")
+	if dirty, ok := rep.Provenance["git_dirty"].(bool); !ok || dirty {
+		probs = append(probs, fmt.Sprintf("provenance.git_dirty must be false, got %v", rep.Provenance["git_dirty"]))
 	}
 	return rep, probs
 }
@@ -512,23 +571,37 @@ func checkComparison(class string, byKind map[string][]Artifact, body func(Artif
 	if d.Workload == nil || *d.Workload != cand.Workload {
 		add("gate_diagnostic %s: workload does not match benchmark_report %s", da.Path, ca.Path)
 	}
-	// Baseline identity: every workload field must match, except a runtime
-	// change the diagnostic records as explicitly allowed.
-	allowed := map[string]bool{}
-	for _, m := range d.AllowedChanges {
-		allowed[m.Field] = true
+	if d.Policy == nil {
+		return probs
 	}
-	for _, m := range mismatchesOf(base.Workload, cand.Workload) {
-		if !allowed[m.Field] || !changeableFields[m.Field] {
-			add("baseline_report %s: workload.%s %q differs from candidate %q", ba.Path, m.Field, m.Baseline, m.Candidate)
+	// Recompute the decision from the verified reports under the recorded
+	// policy, which may be no looser than the default release thresholds.
+	def := DefaultPolicy()
+	pol := Policy{
+		MaxP95RegressionPercent:        d.Policy.MaxP95RegressionPercent,
+		MaxThroughputRegressionPercent: d.Policy.MaxThroughputRegressionPercent,
+		MaxP50RegressionPercent:        d.Policy.MaxP50RegressionPercent,
+		AllowChanges:                   d.Policy.AllowChanges,
+		RequireCorrectness:             true,
+	}
+	if pol.MaxP95RegressionPercent > def.MaxP95RegressionPercent || pol.MaxThroughputRegressionPercent > def.MaxThroughputRegressionPercent {
+		add("gate_diagnostic %s: policy is looser than the release limits (p95 %v%%, throughput %v%%)", da.Path, def.MaxP95RegressionPercent, def.MaxThroughputRegressionPercent)
+		return probs
+	}
+	res, err := CompareWithPolicy(base, cand, pol)
+	switch {
+	case err != nil:
+		add("recomputed comparison of %s against %s: %v", ca.Path, ba.Path, err)
+	case !res.Passed:
+		why := append([]string{}, res.Failures...)
+		for _, c := range res.Checks {
+			if !c.Passed {
+				why = append(why, fmt.Sprintf("%s regressed %.4g%% (limit %v%%)", c.Metric, c.RegressionPercent, c.LimitPercent))
+			}
 		}
+		add("recomputed comparison of %s against %s fails (diagnostic %s claims PASS): %s", ca.Path, ba.Path, da.Path, strings.Join(why, "; "))
 	}
 	return probs
-}
-
-func mismatchesOf(b, c Workload) []Mismatch {
-	m, _ := compatibility(b, c, nil)
-	return m
 }
 
 // checkGoTestJSON validates `go test -json` output: at least one passing

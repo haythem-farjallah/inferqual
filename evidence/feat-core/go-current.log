@@ -1,6 +1,6 @@
-date_utc: 2026-12-08T09:37:13Z
+date_utc: 2026-12-08T09:56:47Z
 worktree: <repo> (paths redacted)
-HEAD: 8d305affa4bddc5eb17d82fb72d1af5b1663a21b (working tree staged for commit)
+HEAD: fa76b0187ad2c0d413d2d8ccb3242648647bc9d0 (working tree committed on top of HEAD)
 
 $ go version
 go version go1.27.4 linux/amd64
@@ -16,9 +16,9 @@ $ go build ./...
 exit=0
 
 $ go test -count=1 -race ./...
-ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	1.125s
+ok  	github.com/haythem-farjallah/inferqual/cmd/inferqual	1.142s
 ok  	github.com/haythem-farjallah/inferqual/cmd/qualplan	1.012s
-ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.145s
-ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.013s
+ok  	github.com/haythem-farjallah/inferqual/internal/gate	1.166s
+ok  	github.com/haythem-farjallah/inferqual/internal/selection	1.011s
 exit=0
 

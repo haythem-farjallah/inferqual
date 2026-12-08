@@ -261,6 +261,8 @@ func TestCompareQualifyingFlag(t *testing.T) {
 
 const contract = "../../examples/contract"
 
+var trustedBaselines = filepath.Join(contract, "trusted-baselines.json")
+
 // Every committed contract example must produce its documented verdict.
 func TestReleaseContractExamples(t *testing.T) {
 	want := map[string]struct {
@@ -286,7 +288,7 @@ func TestReleaseContractExamples(t *testing.T) {
 				t.Fatalf("no expectation for %s", name)
 			}
 			diag := filepath.Join(t.TempDir(), "d.json")
-			code, out, errOut := runCLI("release", "-plan", filepath.Join(contract, "plan.json"), "-evidence", f, "-report", diag)
+			code, out, errOut := runCLI("release", "-plan", filepath.Join(contract, "plan.json"), "-evidence", f, "-trusted-baselines", trustedBaselines, "-report", diag)
 			d := readDiag(t, diag)
 			if code != w.code || d.Verdict != w.verdict || d.ExitCode != w.code || !strings.Contains(out, "release verdict: "+w.verdict) {
 				t.Fatalf("exit %d verdict %s\nstdout: %s\nstderr: %s", code, d.Verdict, out, errOut)
@@ -318,6 +320,7 @@ func TestReleaseCLI(t *testing.T) {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	linked := writeRaw(t, linkDir, "evidence.json", string(b))
+	badTrust := writeRaw(t, dir, "trusted.json", `{"schema_version":1,"baselines":{"cpu":["nope"]}}`)
 	dup := writeRaw(t, dir, "dup.json", strings.Replace(string(b), `"schema_version": 1,`, `"schema_version": 1, "schema_version": 1,`, 1))
 	tests := []struct {
 		name   string
@@ -326,9 +329,12 @@ func TestReleaseCLI(t *testing.T) {
 		stdout string
 		stderr string
 	}{
-		{"qualified", []string{"-plan", plan, "-evidence", qualified}, 0, "QUALIFIED (exit 0)", ""},
-		{"moved evidence without root", []string{"-plan", plan, "-evidence", moved}, 2, "no such file", ""},
-		{"moved evidence with root", []string{"-plan", plan, "-evidence", moved, "-artifact-root", contract}, 0, "QUALIFIED", ""},
+		{"qualified", []string{"-plan", plan, "-evidence", qualified, "-trusted-baselines", trustedBaselines}, 0, "QUALIFIED (exit 0)", ""},
+		{"no trusted baselines", []string{"-plan", plan, "-evidence", qualified}, 2, "is not an approved cpu baseline", ""},
+		{"invalid trusted baselines", []string{"-plan", plan, "-evidence", qualified, "-trusted-baselines", badTrust}, 2, "INVALID", "invalid trusted baselines"},
+		{"missing trusted baselines file", []string{"-plan", plan, "-evidence", qualified, "-trusted-baselines", filepath.Join(dir, "nope.json")}, 2, "INVALID", "no such file"},
+		{"moved evidence without root", []string{"-plan", plan, "-evidence", moved, "-trusted-baselines", trustedBaselines}, 2, "no such file", ""},
+		{"moved evidence with root", []string{"-plan", plan, "-evidence", moved, "-artifact-root", contract, "-trusted-baselines", trustedBaselines}, 0, "QUALIFIED", ""},
 		{"missing artifact root", []string{"-plan", plan, "-evidence", qualified, "-artifact-root", filepath.Join(dir, "nope")}, 2, "INVALID", "artifact root"},
 		{"symlinked artifact tree", []string{"-plan", plan, "-evidence", linked}, 2, "symbolic links are not allowed", ""},
 		{"duplicate key in evidence", []string{"-plan", plan, "-evidence", dup}, 2, "INVALID", `duplicate JSON key "schema_version"`},
@@ -347,11 +353,11 @@ func TestReleaseCLI(t *testing.T) {
 		})
 	}
 	diag := filepath.Join(dir, "release.json")
-	if code, _, _ := runCLI("release", "-plan", plan, "-evidence", qualified, "-report", diag); code != 0 {
+	if code, _, _ := runCLI("release", "-plan", plan, "-evidence", qualified, "-trusted-baselines", trustedBaselines, "-report", diag); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	d := readDiag(t, diag)
-	if d.BaseSHA == "" || d.CandidateSHA == "" || len(d.PlanSHA256) != 64 || len(d.Suites) != 4 || !d.Suites[1].Accepted {
+	if d.BaseSHA == "" || d.CandidateSHA == "" || len(d.PlanSHA256) != 64 || len(d.Suites) != 4 || !d.Suites[1].Accepted || d.Inputs["trusted_baselines"] != trustedBaselines {
 		t.Fatalf("release diagnostic = %+v", d)
 	}
 }

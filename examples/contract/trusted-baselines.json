@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "baselines": {
+    "cpu": ["99009298ce24c6dbf33dc0d9dec8fcb040c4b6c3195667072c0efbb38b1b6db9"],
+    "gpu": ["ceb9c5c5c390560521b0521b672d7c938e8b2ede9c97210f69ecd907e0c26dab"]
+  }
+}

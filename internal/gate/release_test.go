@@ -48,6 +48,18 @@ func (w *world) put(path string, body []byte, kind string) Artifact {
 	return Artifact{Path: path, SHA256: SHA256Hex(body), Kind: kind}
 }
 
+// trusted approves every baseline report in the world for its suite (the
+// first path element), as a release owner's configuration would.
+func (w *world) trusted() TrustedBaselines {
+	t := TrustedBaselines{Schema: 1, Baselines: map[string][]string{}}
+	for p, f := range w.fs {
+		if suite, name, ok := strings.Cut(p, "/"); ok && name == "baseline.json" {
+			t.Baselines[suite] = append(t.Baselines[suite], SHA256Hex(f.Data))
+		}
+	}
+	return t
+}
+
 func mustMarshal(t *testing.T, v any) []byte {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -202,7 +214,7 @@ func TestQualifyStatuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := Qualify(p, evidence(p, tt.recs...), w.fs)
+			r, err := Qualify(p, evidence(p, tt.recs...), w.fs, w.trusted())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -234,21 +246,39 @@ func TestQualifyWorkloadArtifacts(t *testing.T) {
 		{name: "candidate without provenance", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance = nil }, problem: "benchmark_report cpu/candidate.json: provenance.git_commit must be a full 40-hex"},
 		{name: "candidate null git_commit", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance = map[string]any{"git_commit": nil} }, problem: "provenance.git_commit must be"},
 		{name: "candidate short git_commit", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance["git_commit"] = headSHA[:12] }, problem: "provenance.git_commit must be"},
-		{name: "candidate dirty tree", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance["git_dirty"] = true }, problem: "benchmark_report cpu/candidate.json: provenance.git_dirty is true"},
-		{name: "git_dirty absent is allowed", suite: "cpu", device: "cpu", rep: func(r *Report) { delete(r.Provenance, "git_dirty") }},
+		{name: "candidate dirty tree", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance["git_dirty"] = true }, problem: "benchmark_report cpu/candidate.json: provenance.git_dirty must be false, got true"},
+		{name: "candidate git_dirty absent", suite: "cpu", device: "cpu", rep: func(r *Report) { delete(r.Provenance, "git_dirty") }, problem: "provenance.git_dirty must be false, got <nil>"},
+		{name: "candidate git_dirty not a bool", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Provenance["git_dirty"] = "false" }, problem: "provenance.git_dirty must be false, got false"},
+		{name: "baseline git_dirty absent", suite: "cpu", device: "cpu", base: func(r *Report) { delete(r.Provenance, "git_dirty") }, problem: "baseline_report cpu/baseline.json: provenance.git_dirty must be false"},
 		{name: "baseline without provenance", suite: "cpu", device: "cpu", base: func(r *Report) { r.Provenance = nil }, problem: "baseline_report cpu/baseline.json: provenance.git_commit must be"},
 		{name: "baseline from candidate commit", suite: "cpu", device: "cpu", base: func(r *Report) { r.Provenance["git_commit"] = headSHA }, problem: "equals candidate_sha"},
 		{name: "baseline from older reviewed commit", suite: "cpu", device: "cpu", base: func(r *Report) { r.Provenance["git_commit"] = otherSHA }},
 		{name: "baseline dirty tree", suite: "cpu", device: "cpu", base: func(r *Report) { r.Provenance["git_dirty"] = true }, problem: "baseline_report cpu/baseline.json: provenance.git_dirty"},
 		{name: "baseline correctness absent", suite: "cpu", device: "cpu", base: func(r *Report) { r.Correctness = nil }, problem: "baseline_report cpu/baseline.json: correctness must"},
 		{name: "baseline invalid metrics", suite: "cpu", device: "cpu", base: func(r *Report) { r.Metrics.P50 = 0 }, problem: "baseline_report cpu/baseline.json: report: invalid report: metrics.p50_ms"},
-		{name: "baseline other hardware", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Hardware = "other" }, problem: `workload.hardware "other" differs`},
-		{name: "baseline other device class", suite: "gpu", device: "cuda", base: func(r *Report) { r.Workload.Device = "cpu" }, problem: `workload.device "cpu" differs`},
-		{name: "baseline other runtime not allowed", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Runtime = "old" }, problem: `workload.runtime "old" differs`},
+		{name: "baseline other hardware", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Hardware = "other" }, problem: `workload.hardware baseline="other"`},
+		{name: "baseline other device class", suite: "gpu", device: "cuda", base: func(r *Report) { r.Workload.Device = "cpu" }, problem: `workload.device baseline="cpu"`},
+		{name: "baseline other runtime not allowed", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Runtime = "old" }, problem: `workload.runtime baseline="old"`},
 		{name: "baseline runtime allowed by gate", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Runtime = "old" },
 			diag: func(d *Diagnostic) {
 				d.AllowedChanges = []Mismatch{{Field: "runtime", Baseline: "old", Candidate: d.Workload.Runtime}}
+				d.Policy.AllowChanges = []string{"runtime"}
 			}},
+		{name: "runtime change not in recorded policy", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Runtime = "old" },
+			diag: func(d *Diagnostic) {
+				d.AllowedChanges = []Mismatch{{Field: "runtime", Baseline: "old", Candidate: d.Workload.Runtime}}
+			}, problem: `workload.runtime baseline="old"`},
+		{name: "regressed candidate with PASS diagnostic", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Metrics.P95 *= 2; r.Metrics.Throughput /= 2 },
+			problem: "recomputed comparison of cpu/candidate.json against cpu/baseline.json fails (diagnostic cpu/gate.json claims PASS): p95_ms regressed 100% (limit 25%); samples_per_second regressed 50% (limit 20%)"},
+		{name: "regression at the limit passes", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Metrics.P95 *= 1.25 }},
+		{name: "regression within looser recorded policy", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Metrics.P95 *= 1.5 },
+			diag: func(d *Diagnostic) { d.Policy.MaxP95RegressionPercent = 60 }, problem: "policy is looser than the release limits"},
+		{name: "looser throughput policy", suite: "cpu", device: "cpu", diag: func(d *Diagnostic) { d.Policy.MaxThroughputRegressionPercent = 21 }, problem: "policy is looser"},
+		{name: "stricter recorded policy is applied", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Metrics.P95 *= 1.1 },
+			diag: func(d *Diagnostic) { d.Policy.MaxP95RegressionPercent = 5 }, problem: "p95_ms regressed 10% (limit 5%)"},
+		{name: "recorded p50 limit is applied", suite: "cpu", device: "cpu", rep: func(r *Report) { r.Metrics.P50 *= 1.2 },
+			diag: func(d *Diagnostic) { v := 10.0; d.Policy.MaxP50RegressionPercent = &v }, problem: "p50_ms regressed 20% (limit 10%)"},
+		{name: "diagnostic without policy", suite: "cpu", device: "cpu", diag: func(d *Diagnostic) { d.Policy = nil }, problem: "-require-correctness"},
 		{name: "allowed change cannot cover hardware", suite: "cpu", device: "cpu", base: func(r *Report) { r.Workload.Hardware = "other" },
 			diag: func(d *Diagnostic) { d.AllowedChanges = []Mismatch{{Field: "hardware"}} }, problem: "workload.hardware"},
 		{name: "diagnostic for another baseline", suite: "cpu", device: "cpu", diag: func(d *Diagnostic) { d.InputSHA256["baseline"] = strings.Repeat("a", 64) }, problem: "baseline input sha256"},
@@ -289,7 +319,7 @@ func TestQualifyWorkloadArtifacts(t *testing.T) {
 			if tt.files != nil {
 				tt.files(w.fs)
 			}
-			r, err := Qualify(pl, evidence(pl, rec), w.fs)
+			r, err := Qualify(pl, evidence(pl, rec), w.fs, w.trusted())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -323,7 +353,7 @@ func TestQualifyDuplicateKeysInArtifacts(t *testing.T) {
 					rec.Artifacts[i] = w.put(which, []byte(body), rec.Artifacts[i].Kind)
 				}
 			}
-			r, err := Qualify(p, evidence(p, rec), w.fs)
+			r, err := Qualify(p, evidence(p, rec), w.fs, w.trusted())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -338,14 +368,14 @@ func TestQualifyFailPrecedence(t *testing.T) {
 	w := newWorld()
 	p := boundPlan(t, "unit", "cpu")
 	badPass := w.workload(t, "cpu", "cpu", func(r *Report) { r.Correctness = nil }, nil, nil)
-	r, err := Qualify(p, evidence(p, w.simple("unit", SuiteFail), badPass), w.fs)
+	r, err := Qualify(p, evidence(p, w.simple("unit", SuiteFail), badPass), w.fs, w.trusted())
 	if err != nil || r.Verdict != VerdictNotQualified || ExitCode(r.Verdict) != 1 {
 		t.Fatalf("valid FAIL must win: %v %+v", err, r)
 	}
 	// A FAIL record whose artifact does not verify is not a valid FAIL.
 	badFail := w.simple("unit", SuiteFail)
 	badFail.Artifacts[0].SHA256 = strings.Repeat("0", 64)
-	r, err = Qualify(p, evidence(p, badFail, w.workload(t, "cpu", "cpu", nil, nil, nil)), w.fs)
+	r, err = Qualify(p, evidence(p, badFail, w.workload(t, "cpu", "cpu", nil, nil, nil)), w.fs, w.trusted())
 	if err != nil || r.Verdict != VerdictIncomplete {
 		t.Fatalf("unverifiable FAIL: %v %+v", err, r)
 	}
@@ -354,7 +384,7 @@ func TestQualifyFailPrecedence(t *testing.T) {
 func TestQualifyOutcomeDetails(t *testing.T) {
 	w := newWorld()
 	p := boundPlan(t, "unit", "gpu", "kubernetes")
-	r, err := Qualify(p, evidence(p, w.simple("unit", SuitePass), SuiteRecord{Suite: "gpu", Status: SuiteUnavailable, Reason: "no CUDA device"}, w.simple("numa", SuitePass)), w.fs)
+	r, err := Qualify(p, evidence(p, w.simple("unit", SuitePass), SuiteRecord{Suite: "gpu", Status: SuiteUnavailable, Reason: "no CUDA device"}, w.simple("numa", SuitePass)), w.fs, w.trusted())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -434,7 +464,7 @@ func TestQualifyInvalidInputs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := Qualify(tt.plan, tt.ev, w.fs)
+			r, err := Qualify(tt.plan, tt.ev, w.fs, w.trusted())
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("error = %v, want %q", err, tt.want)
 			}
@@ -466,11 +496,11 @@ func TestQualifySelectionPlan(t *testing.T) {
 			recs = append(recs, w.simple(s, SuitePass))
 		}
 	}
-	if r, err := Qualify(p, evidence(p, recs...), w.fs); err != nil || r.Verdict != VerdictQualified {
+	if r, err := Qualify(p, evidence(p, recs...), w.fs, w.trusted()); err != nil || r.Verdict != VerdictQualified {
 		t.Fatalf("all PASS: %v %+v", err, r)
 	}
 	recs[len(recs)-1] = SuiteRecord{Suite: recs[len(recs)-1].Suite, Status: SuiteNotRun, Reason: "skipped"}
-	if r, _ := Qualify(p, evidence(p, recs...), w.fs); r.Verdict != VerdictIncomplete {
+	if r, _ := Qualify(p, evidence(p, recs...), w.fs, w.trusted()); r.Verdict != VerdictIncomplete {
 		t.Fatalf("one NOT_RUN: %+v", r)
 	}
 }
@@ -545,5 +575,81 @@ func checkErr(t *testing.T, err error, want string) {
 		t.Fatalf("unexpected error: %v", err)
 	case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
 		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
+
+// A workload PASS needs a baseline the release owner approved for that suite.
+func TestQualifyTrustedBaselines(t *testing.T) {
+	tests := []struct {
+		name    string
+		trusted func(w *world) TrustedBaselines
+		problem string // empty: accepted
+	}{
+		{"approved baseline", func(w *world) TrustedBaselines { return w.trusted() }, ""},
+		{"no configuration", func(*world) TrustedBaselines { return TrustedBaselines{} }, "is not an approved cpu baseline"},
+		{"other baseline approved", func(*world) TrustedBaselines {
+			return TrustedBaselines{Schema: 1, Baselines: map[string][]string{"cpu": {strings.Repeat("a", 64)}}}
+		}, "is not an approved cpu baseline"},
+		{"approved for another suite only", func(w *world) TrustedBaselines {
+			return TrustedBaselines{Schema: 1, Baselines: map[string][]string{"gpu": w.trusted().Baselines["cpu"]}}
+		}, "is not an approved cpu baseline"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld()
+			p := boundPlan(t, "cpu")
+			r, err := Qualify(p, evidence(p, w.workload(t, "cpu", "cpu", nil, nil, nil)), w.fs, tt.trusted(w))
+			if err != nil {
+				t.Fatal(err)
+			}
+			o := r.Suites[0]
+			if tt.problem == "" {
+				if !o.Accepted || r.Verdict != VerdictQualified {
+					t.Fatalf("not accepted: %+v", o)
+				}
+				return
+			}
+			if o.Accepted || r.Verdict != VerdictIncomplete || !strings.Contains(strings.Join(o.Problems, "\n"), tt.problem) {
+				t.Fatalf("verdict %s, problems %q; want %q", r.Verdict, o.Problems, tt.problem)
+			}
+		})
+	}
+}
+
+func TestLoadTrustedBaselines(t *testing.T) {
+	sum := strings.Repeat("b", 64)
+	tests := []struct {
+		name, body, err string // err empty: valid
+	}{
+		{"valid", `{"schema_version":1,"baselines":{"cpu":["` + sum + `"],"gpu":["` + sum + `"]}}`, ""},
+		{"empty baselines", `{"schema_version":1,"baselines":{}}`, ""},
+		{"wrong schema", `{"schema_version":2,"baselines":{}}`, "schema_version must be 1"},
+		{"non-workload suite", `{"schema_version":1,"baselines":{"unit":["` + sum + `"]}}`, "baselines.unit: not a workload suite"},
+		{"empty list", `{"schema_version":1,"baselines":{"cpu":[]}}`, "baselines.cpu: empty list"},
+		{"bad digest", `{"schema_version":1,"baselines":{"cpu":["abc"]}}`, `"abc" is not a 64-hex SHA-256`},
+		{"unknown field", `{"schema_version":1,"baselines":{},"extra":1}`, "unknown field"},
+		{"duplicate key", `{"schema_version":1,"baselines":{"cpu":["` + sum + `"],"cpu":["` + sum + `"]}}`, "duplicate JSON key"},
+		{"trailing data", `{"schema_version":1,"baselines":{}} {}`, "trailing"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "trusted.json")
+			if err := os.WriteFile(path, []byte(tt.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := LoadTrustedBaselines(path)
+			if tt.err == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.err) {
+				t.Fatalf("err %v, want %q", err, tt.err)
+			}
+		})
+	}
+	if _, err := LoadTrustedBaselines(filepath.Join(t.TempDir(), "missing.json")); err == nil {
+		t.Fatal("missing file accepted")
 	}
 }

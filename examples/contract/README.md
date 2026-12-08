@@ -12,7 +12,10 @@ and commit SHAs are illustrative placeholders:
 
 The gate diagnostics (`artifacts/*/gate*.json`) and `plan.json` were produced
 by running the real `inferqual` and `qualplan` binaries over these inputs, and
-every `sha256` was computed from the files as stored here. `cmd/inferqual`
+every `sha256` was computed from the files as stored here.
+`trusted-baselines.json` approves the two illustrative baseline reports
+(`artifacts/cpu/baseline.json`, `artifacts/gpu/baseline.json`) by sha256; in CI
+that file is release-owner configuration, never producer output. `cmd/inferqual`
 tests run `inferqual release` over every evidence file below, so the
 examples cannot drift from the implementation.
 
@@ -34,9 +37,12 @@ printf 'benchmarks/gpu/runner.py\0' | qualplan \
 inferqual -baseline artifacts/cpu/baseline.json -candidate artifacts/cpu/candidate.json \
   -require-correctness -report artifacts/cpu/gate.json
 # the same for gpu (gate.json, and gate-regressed.json with candidate-regressed.json)
-inferqual release -plan plan.json -evidence evidence-qualified.json   # exit 0
+inferqual release -plan plan.json -evidence evidence-qualified.json \
+  -trusted-baselines trusted-baselines.json   # exit 0
+# without -trusted-baselines, cpu and gpu are not accepted: INCOMPLETE, exit 2
 ```
 
 Artifact paths are relative to the evidence file's directory unless
 `-artifact-root` is given. Symbolic links anywhere below the artifact root are
-rejected.
+rejected. Release re-runs each cpu/gpu comparison from the two reports; the
+gate diagnostics' own PASS is not trusted.

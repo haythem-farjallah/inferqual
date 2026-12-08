@@ -97,7 +97,7 @@ func TestSafeDirFS(t *testing.T) {
 	write(filepath.Join(root, "unit.json"), goTestJSONPass)
 	link(filepath.Join(root, "unit.json"), filepath.Join(root, "unit-link.json"))
 	art := Artifact{Path: "unit-link.json", SHA256: SHA256Hex([]byte(goTestJSONPass)), Kind: ArtifactGoTestJSON}
-	r, err := Qualify(p, evidence(p, SuiteRecord{Suite: "unit", Status: SuitePass, Artifacts: []Artifact{art}}), fsys)
+	r, err := Qualify(p, evidence(p, SuiteRecord{Suite: "unit", Status: SuitePass, Artifacts: []Artifact{art}}), fsys, TrustedBaselines{})
 	if err != nil || r.Verdict != VerdictIncomplete || !strings.Contains(strings.Join(r.Suites[0].Problems, ""), "symbolic links are not allowed") {
 		t.Fatalf("symlinked artifact: %v %+v", err, r)
 	}

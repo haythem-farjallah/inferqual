@@ -137,6 +137,7 @@ func runRelease(args []string, stdout, stderr io.Writer) int {
 	evidencePath := fs.String("evidence", "", "suite evidence JSON")
 	root := fs.String("artifact-root", "", "directory artifact paths are relative to (default: the evidence file's directory)")
 	reportPath := fs.String("report", "", "write a JSON diagnostic report to this file")
+	trustedPath := fs.String("trusted-baselines", "", "approved baseline configuration JSON; without it no workload suite (cpu, gpu, tpu) can qualify")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -147,6 +148,9 @@ func runRelease(args []string, stdout, stderr io.Writer) int {
 		*root = filepath.Dir(*evidencePath)
 	}
 	d := gate.Diagnostic{Command: "release", Inputs: map[string]string{"plan": *planPath, "evidence": *evidencePath, "artifact_root": *root}}
+	if *trustedPath != "" {
+		d.Inputs["trusted_baselines"] = *trustedPath
+	}
 	invalid := func(err error) int {
 		fmt.Fprintln(stderr, err)
 		d.Verdict = gate.VerdictInvalid
@@ -173,7 +177,13 @@ func runRelease(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return invalid(fmt.Errorf("artifact root: %w", err))
 	}
-	res, err := gate.Qualify(plan, ev, rootFS)
+	var trusted gate.TrustedBaselines
+	if *trustedPath != "" {
+		if trusted, err = gate.LoadTrustedBaselines(*trustedPath); err != nil {
+			return invalid(err)
+		}
+	}
+	res, err := gate.Qualify(plan, ev, rootFS, trusted)
 	if err != nil {
 		return invalid(err)
 	}
