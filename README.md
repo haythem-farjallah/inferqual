@@ -1,10 +1,25 @@
 # InferQual
 
+[![Qualification](https://github.com/haythem-farjallah/inferqual/actions/workflows/qualification.yml/badge.svg?branch=main)](https://github.com/haythem-farjallah/inferqual/actions/workflows/qualification.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Project owner: [Haythem Farjallah](https://github.com/haythem-farjallah).
 
-An independent AI infrastructure software qualification framework for CPU, CUDA GPU, and XLA/JAX TPU workloads. InferQual separates deterministic workload measurement (Python) from fail-closed release policy (Go), pairs change-based test planning (`qualplan`) with SHA-256-bound evidence verification (`inferqual release`), and provides Kubernetes Job execution and CI/CD pipelines.
+Multi-accelerator infrastructure qualification framework for CPU, CUDA GPU, and XLA/JAX TPU workloads, with performance regression detection, numerical correctness validation, Linux hardware/NUMA diagnostics, Kubernetes Job orchestration, and fail-closed release gates.
 
-> **Scope:** Independent portfolio software for software-level workload qualification. Not Google internal tooling, physical server firmware/BMC validation, or a research publication.
+> **Scope:** Independent open-source engineering project for software-level AI infrastructure qualification. Not Google internal tooling, physical server firmware/BMC validation, or a research publication.
+
+## Why InferQual
+
+AI runtime, compiler, kernel, and infrastructure changes can silently degrade tail latency, introduce noisy-neighbor contention, or downgrade numerical precision (for example, Cloud TPU MXU lowering FP32 matrix multiplies to BF16 by default). InferQual addresses this by separating **deterministic workload measurement** (Python) from **fail-closed release policy** (Go), binding change-based test plans (`qualplan`) to SHA-256-verified raw evidence (`inferqual release`) so unexecuted, dirty, or numerically broken runs can never pass a release gate.
+
+### Key Verified Findings
+
+- **Real multi-accelerator execution:** Validated on physical Linux x86\_64 CPU (`Intel Core i5-10300H`), `NVIDIA GeForce GTX 1650` (CUDA 12.8), disposable `kind` Kubernetes, and single-chip Google Cloud TPU v5e (`TPU v5 lite`, JAX 0.6.2).
+- **Resource contention detection:** Bounded CPU contention (`cpu-noise`) caused an **81.33%** throughput drop and **+1727.88%** `p95` latency regression, deterministically triggering Go gate exit code `1`.
+- **GPU vs. CPU transformer speedup:** `NVIDIA GeForce GTX 1650` achieved **4.54×** higher transformer inference throughput than CPU (`31,438` vs. `6,921` sequences/s, FP32).
+- **Cloud TPU v5e throughput:** Achieved **14.542 BF16 TFLOPS** on `1024×1024` GEMM and **108,951 sequences/s** (`1.74M` tokens/s, `1.856 TFLOPS`) on 1-layer BF16 transformer inference with `< 0.7%` median latency CV across 5 independent trials.
+- **Numerical precision catch & fix:** InferQual caught and rejected a silent TPU FP32→BF16 precision downgrade (`max_abs_error = 3.18e-3`, `FAIL`); controlling JAX computation precision (`highest`) reduced error by **~8,900×** to `3.58e-7` without relaxing tolerances, passing all **15/15** precision-controlled TPU correctness trials (5 trials × 3 workloads).
 
 ## Architecture
 
@@ -140,3 +155,7 @@ sha256sum inferqual-source.tar.gz
 - **Remote release workflow (`accelerator.yml`)**: Contract-tested locally against the Go CLI, but requires manual `workflow_dispatch` on a protected `main` branch with configured environments, `QUAL_RELEASE_BASE`, and `QUAL_TRUSTED_BASELINES_JSON` after merge.
 - **Unsupported telemetry**: Unavailable metrics (such as NVIDIA DCGM or unavailable TPU HBM counters) are explicitly recorded as `null` with a reason, never `0`.
 - **Release qualification baselines**: Passing local self-comparisons and manual archive runs validate measurement and gate contracts; release qualification (`QUALIFIED`) requires owner-approved baselines from a distinct clean commit (`provenance.git_dirty == false`, `baseline.git_commit != candidate_sha`) listed in `-trusted-baselines`.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Haythem Farjallah.
